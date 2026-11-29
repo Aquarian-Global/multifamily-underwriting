@@ -304,7 +304,9 @@
   </section>
 
   <!-- LIVE KPI SUMMARY STRIP -->
-  <section class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-5">
+  <section class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-5 space-y-3">
+    <!-- 3-Tier Good / Neutral / Bad Scorecard Summary Bar -->
+    <div id="statusSummaryBar" class="bg-white rounded-2xl border border-slate-200 px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs"></div>
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="kpiStrip"></div>
   </section>
 
@@ -2754,16 +2756,21 @@
 
         const wm = deepData.workforceMix;
         const highSkillSum = wm.stemEngPct + wm.healthcarePct + wm.mgmtFinancePct;
+        const top5Status = evaluateMetricStatus(top5SharePct, benchmarks.maxTop5EmployerShare.value, 'max');
+        const top5Theme = getStatusTheme(top5Status);
 
         body.innerHTML = `
           <div class="space-y-6">
             ${renderDeepDiveCitationHeader('economy')}
 
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <div class="bg-white rounded-2xl border-2 ${top5Theme.border} p-5 shadow-xs">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div>
-                  <h3 class="text-base font-bold text-slate-900">Top 5 Employer Concentration ("No One-Horse Towns")</h3>
-                  <p class="text-xs text-slate-500">Measures single-employer dependency risk against total metro/area employed labor force.</p>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="text-base font-bold text-slate-900">Top 5 Employer Concentration ("No One-Horse Towns")</h3>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${top5Theme.pill}">${top5Theme.label}</span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-0.5">Green = Diversified (≤ 7.5% single / ≤ 25% Top-5) • Amber = Watch Zone • Red = Concentration Risk (&gt; 10% single / &gt; 30% Top-5).</p>
                 </div>
                 <div class="flex items-center gap-2 text-xs">
                   <span class="font-semibold text-slate-600">Total Area Employed Labor Force:</span>
@@ -2779,30 +2786,36 @@
                       <th class="py-2 px-3">Major Employer / Anchor Institution</th>
                       <th class="py-2 px-3">Est. Local Employees</th>
                       <th class="py-2 px-3">% of Labor Force</th>
+                      <th class="py-2 px-3">Status</th>
                       <th class="py-2 px-3">Primary Talent Sophistication Tier</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
                     ${deepData.top5Employers.map((emp, idx) => {
                       const share = ((emp.employees || 0) / totalLabor) * 100;
-                      const singleRisk = share > benchmarks.maxSingleEmployerShare.value;
+                      const empStatus = !emp.name && !emp.employees
+                        ? 'neutral'
+                        : evaluateMetricStatus(share, benchmarks.maxSingleEmployerShare.value, 'max');
+                      const empTheme = getStatusTheme(empStatus);
                       return `
-                        <tr>
-                          <td class="py-2 px-3 font-bold text-slate-500">#${idx + 1}</td>
-                          <td class="py-2 px-3"><input type="text" value="${emp.name}" onchange="updateTop5Employer(${idx}, 'name', this.value)" class="w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded font-semibold" /></td>
-                          <td class="py-2 px-3"><input type="number" value="${emp.employees}" step="500" onchange="updateTop5Employer(${idx}, 'employees', this.value)" class="w-28 px-2 py-1 bg-slate-50 border border-slate-200 rounded font-bold" /></td>
-                          <td class="py-2 px-3 font-bold ${singleRisk ? 'text-amber-700' : 'text-slate-800'}">${share.toFixed(2)}% ${singleRisk ? '(>10% Flag)' : ''}</td>
-                          <td class="py-2 px-3"><input type="text" value="${emp.talentTier}" onchange="updateTop5Employer(${idx}, 'talentTier', this.value)" class="w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded" /></td>
+                        <tr class="${empTheme.rowBg}">
+                          <td class="py-2 px-3 font-bold text-slate-500 border-l-4 ${empTheme.leftBorder}">#${idx + 1}</td>
+                          <td class="py-2 px-3"><input type="text" value="${emp.name}" onchange="updateTop5Employer(${idx}, 'name', this.value)" class="w-full px-2 py-1 bg-white border ${empTheme.inputBorder} rounded font-semibold" /></td>
+                          <td class="py-2 px-3"><input type="number" value="${emp.employees}" step="500" onchange="updateTop5Employer(${idx}, 'employees', this.value)" class="w-28 px-2 py-1 bg-white border ${empTheme.inputBorder} rounded font-bold" /></td>
+                          <td class="py-2 px-3 font-extrabold ${empTheme.text}">${share.toFixed(2)}%</td>
+                          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${empTheme.pill}">${empTheme.label}</span></td>
+                          <td class="py-2 px-3"><input type="text" value="${emp.talentTier}" onchange="updateTop5Employer(${idx}, 'talentTier', this.value)" class="w-full px-2 py-1 bg-white border border-slate-200 rounded" /></td>
                         </tr>
                       `;
                     }).join('')}
                   </tbody>
                   <tfoot>
-                    <tr class="bg-slate-50 font-bold text-slate-900 border-t border-slate-200">
+                    <tr class="${top5Theme.bg} font-bold text-slate-900 border-t-2 ${top5Theme.border}">
                       <td class="py-2.5 px-3" colspan="2">Top-5 Employer Combined Concentration</td>
                       <td class="py-2.5 px-3">${top5Sum.toLocaleString()} employees</td>
-                      <td class="py-2.5 px-3 ${top5SharePct > benchmarks.maxTop5EmployerShare.value ? 'text-amber-700' : 'text-emerald-700'}">${top5SharePct.toFixed(2)}% (Rec: ≤ ${benchmarks.maxTop5EmployerShare.value}%)</td>
-                      <td class="py-2.5 px-3 text-slate-500 font-normal">Max Single Employer: ${maxSingleSharePct.toFixed(2)}%</td>
+                      <td class="py-2.5 px-3 font-extrabold ${top5Theme.text}">${top5SharePct.toFixed(2)}% (Rec: ≤ ${benchmarks.maxTop5EmployerShare.value}%)</td>
+                      <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${top5Theme.pill}">${top5Theme.label}</span></td>
+                      <td class="py-2.5 px-3 text-slate-600 font-normal">Max Single Employer: ${maxSingleSharePct.toFixed(2)}%</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -2821,7 +2834,7 @@
                   <h3 class="text-base font-bold text-slate-900">Workforce Sophistication & Occupational Mix</h3>
                   <p class="text-xs text-slate-500">Evaluates white-collar / STEM / healthcare tenant purchasing power vs. cyclical service roles.</p>
                 </div>
-                <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                <span class="px-3 py-1 rounded-full text-xs font-bold border ${highSkillSum >= 35 ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : (highSkillSum >= 25 ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-rose-50 text-rose-800 border-rose-300')}">
                   White-Collar / High-Skill Share: ${highSkillSum.toFixed(1)}%
                 </span>
               </div>
@@ -2846,9 +2859,9 @@
                   <label class="block font-semibold text-slate-700 mb-1">Service / Support (%)</label>
                   <input type="number" step="0.5" value="${wm.serviceSupportPct}" onchange="updateWorkforceMix('serviceSupportPct', this.value)" class="w-full px-2 py-1.5 font-bold bg-white border border-slate-300 rounded-lg" />
                 </div>
-                <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
-                  <label class="block font-semibold text-emerald-900 mb-1">Bachelor's Degree+ (%)</label>
-                  <input type="number" step="0.5" value="${wm.bachelorsPlusPct}" onchange="updateWorkforceMix('bachelorsPlusPct', this.value)" class="w-full px-2 py-1.5 font-bold bg-white border border-emerald-300 rounded-lg" />
+                <div class="p-3 rounded-xl border-2 ${wm.bachelorsPlusPct >= 30 ? 'bg-emerald-50/50 border-emerald-400' : (wm.bachelorsPlusPct >= 22 ? 'bg-amber-50/50 border-amber-400' : 'bg-rose-50/50 border-rose-400')}">
+                  <label class="block font-semibold text-slate-800 mb-1">Bachelor's Degree+ (%)</label>
+                  <input type="number" step="0.5" value="${wm.bachelorsPlusPct}" onchange="updateWorkforceMix('bachelorsPlusPct', this.value)" class="w-full px-2 py-1.5 font-bold bg-white border border-slate-300 rounded-lg" />
                 </div>
               </div>
             </div>
@@ -2856,22 +2869,23 @@
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
               <h3 class="text-sm font-bold text-slate-900 mb-3">Core Demographic & Labor Indicators</h3>
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <label class="block font-semibold text-slate-700 mb-1">Area Population</label>
-                  <input type="number" value="${pop}" onchange="syncFieldFromDeepDive('population', this.value)" class="w-full px-2.5 py-1.5 font-bold bg-white border border-slate-300 rounded-lg" />
-                </div>
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <label class="block font-semibold text-slate-700 mb-1">1-Yr Pop Growth (%)</label>
-                  <input type="number" step="0.1" value="${popGrowth}" onchange="syncFieldFromDeepDive('popGrowth', this.value)" class="w-full px-2.5 py-1.5 font-bold bg-white border border-slate-300 rounded-lg" />
-                </div>
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <label class="block font-semibold text-slate-700 mb-1">YoY Job Growth (%)</label>
-                  <input type="number" step="0.1" value="${jobGrowth}" onchange="syncFieldFromDeepDive('jobGrowth', this.value)" class="w-full px-2.5 py-1.5 font-bold bg-white border border-slate-300 rounded-lg" />
-                </div>
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <label class="block font-semibold text-slate-700 mb-1">Unemployment Rate (%)</label>
-                  <input type="number" step="0.1" value="${unemp}" onchange="syncFieldFromDeepDive('unemployment', this.value)" class="w-full px-2.5 py-1.5 font-bold bg-white border border-slate-300 rounded-lg" />
-                </div>
+                ${[
+                  { id: 'population', label: 'Area Population', val: pop, step: '1000', st: evaluateMetricStatus(pop, benchmarks.minPopulation.value, 'min') },
+                  { id: 'popGrowth', label: '1-Yr Pop Growth (%)', val: popGrowth, step: '0.1', st: evaluateMetricStatus(popGrowth, benchmarks.minPopGrowth.value, 'min') },
+                  { id: 'jobGrowth', label: 'YoY Job Growth (%)', val: jobGrowth, step: '0.1', st: evaluateMetricStatus(jobGrowth, benchmarks.minJobGrowth.value, 'min') },
+                  { id: 'unemployment', label: 'Unemployment Rate (%)', val: unemp, step: '0.1', st: evaluateMetricStatus(unemp, benchmarks.maxUnemployment.value, 'max') }
+                ].map(item => {
+                  const th = getStatusTheme(item.st);
+                  return `
+                    <div class="p-3 rounded-xl border-2 ${th.border} ${th.bg}">
+                      <div class="flex items-center justify-between mb-1">
+                        <label class="font-semibold text-slate-800">${item.label}</label>
+                        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${th.pill}">${th.label}</span>
+                      </div>
+                      <input type="number" step="${item.step}" value="${item.val}" onchange="syncFieldFromDeepDive('${item.id}', this.value)" class="w-full px-2.5 py-1.5 font-bold bg-white border ${th.inputBorder} rounded-lg" />
+                    </div>
+                  `;
+                }).join('')}
               </div>
             </div>
           </div>
@@ -3042,16 +3056,459 @@
     }
 
     // =========================================================================
-    // 8. LOCATION LINK BUILDERS & U.S. CENSUS ACS API FETCHER
+    // 10. CORE CALCULATION & 3-TIER TRAFFIC-LIGHT SCORECARD ENGINE
     // =========================================================================
-    function clearLocationFields() {
-      ['propAddress', 'cityInput', 'stateInput', 'zipInput'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
+    let statusTallies = { pass: 0, neutral: 0, fail: 0 };
+
+    function evaluateMetricStatus(val, target, direction = 'min', warnBufferPct = 0.15) {
+      if (direction === 'min') {
+        if (val < target) return 'fail';
+        const buffer = Math.abs(target) * warnBufferPct;
+        if (val < target + buffer) return 'neutral';
+        return 'pass';
+      } else {
+        if (val > target) return 'fail';
+        const buffer = Math.abs(target) * warnBufferPct;
+        if (val > target - buffer) return 'neutral';
+        return 'pass';
+      }
+    }
+
+    function getStatusTheme(status) {
+      if (status === 'pass') {
+        return {
+          status: 'pass',
+          label: 'PASS',
+          border: 'border-emerald-400',
+          bg: 'bg-emerald-50/35',
+          rowBg: 'bg-emerald-50/20',
+          leftBorder: 'border-l-emerald-500',
+          inputBorder: 'border-emerald-300',
+          text: 'text-emerald-700',
+          dot: 'bg-emerald-500',
+          pill: 'bg-emerald-100 text-emerald-800 border-emerald-300'
+        };
+      }
+      if (status === 'neutral') {
+        return {
+          status: 'neutral',
+          label: 'WATCH',
+          border: 'border-amber-400',
+          bg: 'bg-amber-50/40',
+          rowBg: 'bg-amber-50/25',
+          leftBorder: 'border-l-amber-500',
+          inputBorder: 'border-amber-300',
+          text: 'text-amber-700',
+          dot: 'bg-amber-500',
+          pill: 'bg-amber-100 text-amber-800 border-amber-300'
+        };
+      }
+      return {
+        status: 'fail',
+        label: 'FAIL',
+        border: 'border-rose-500',
+        bg: 'bg-rose-50/45',
+        rowBg: 'bg-rose-50/35',
+        leftBorder: 'border-l-rose-500',
+        inputBorder: 'border-rose-400',
+        text: 'text-rose-700',
+        dot: 'bg-rose-600',
+        pill: 'bg-rose-100 text-rose-800 border-rose-300'
+      };
+    }
+
+    function applyFiftyPercentRule() {
+      const gpr = numVal('gprAnnual');
+      const vacPct = numVal('econVacancy') / 100;
+      const other = numVal('otherIncome');
+      const egi = gpr * (1 - vacPct) + other;
+      document.getElementById('opexAnnual').value = Math.round(egi * 0.5);
+      recalculateAll();
+      showToast('Applied 50% Operating Expense Rule');
+    }
+
+    function numVal(id) {
+      const el = document.getElementById(id);
+      return el ? (parseFloat(el.value) || 0) : 0;
+    }
+
+    function fmtCurrency(val) {
+      const sign = val < 0 ? '-' : '';
+      return sign + '$' + Math.abs(Math.round(val)).toLocaleString('en-US');
+    }
+
+    function renderAdvisory(containerId, cardId, isOutside, recText, varianceText, whyText, tabCategory, metricTitle, explicitStatus = null) {
+      const container = document.getElementById(containerId);
+      const card = cardId ? document.getElementById(cardId) : null;
+      const status = explicitStatus || (isOutside ? 'fail' : 'pass');
+      const theme = getStatusTheme(status);
+
+      statusTallies[status] = (statusTallies[status] || 0) + 1;
+
+      if (isOutside || status === 'fail') {
+        activeAdvisories.push({ tabCategory, metricTitle, recText, varianceText, whyText, status });
+      }
+
+      if (card) {
+        card.classList.remove(
+          'border-slate-200/80', 'border-amber-300', 'bg-amber-50/30',
+          'border-emerald-400', 'bg-emerald-50/35', 'border-amber-400', 'bg-amber-50/40',
+          'border-rose-500', 'bg-rose-50/45', 'border-2'
+        );
+        card.classList.add('border-2', theme.border, theme.bg);
+
+        const recBadge = card.querySelector('[id^="recBadge-"]');
+        if (recBadge) {
+          recBadge.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${theme.pill}`;
+          const baseText = recBadge.textContent.replace(/^(PASS|WATCH|FAIL)\s*•\s*/i, '');
+          recBadge.textContent = `${theme.label} • ${baseText}`;
+        }
+      }
+
+      if (!container) return;
+
+      if (reminderMode === 'minimal') {
+        container.innerHTML = '';
+        return;
+      }
+
+      if (status === 'fail') {
+        container.innerHTML = `
+          <div class="advisory-fade mt-2 p-2.5 rounded-lg bg-rose-50 border border-rose-300 text-[11px] text-rose-950 leading-relaxed">
+            <div class="flex items-center justify-between font-bold text-rose-900 mb-0.5">
+              <span>Below Standard (${recText})</span>
+              <span class="text-rose-700 font-extrabold">${varianceText}</span>
+            </div>
+            <p class="text-rose-900/95"><strong>Why:</strong> ${whyText}</p>
+          </div>
+        `;
+      } else if (status === 'neutral') {
+        container.innerHTML = `
+          <div class="advisory-fade mt-2 p-2 rounded-lg bg-amber-50 border border-amber-300 text-[11px] text-amber-950 leading-relaxed">
+            <div class="flex items-center justify-between font-semibold text-amber-900 mb-0.5">
+              <span>Borderline / Watch (${recText})</span>
+              <span class="text-amber-800 font-bold">${varianceText}</span>
+            </div>
+            <p class="text-amber-900/90">${whyText}</p>
+          </div>
+        `;
+      } else if (reminderMode === 'always') {
+        container.innerHTML = `
+          <div class="mt-2 p-2 rounded-lg bg-emerald-50/80 border border-emerald-300 text-[11px] text-emerald-950 leading-relaxed">
+            <span class="font-bold text-emerald-900">Meets Standard (${recText}):</span> ${whyText}
+          </div>
+        `;
+      } else {
+        container.innerHTML = '';
+      }
+    }
+
+    function recalculateAll() {
+      activeAdvisories = [];
+      statusTallies = { pass: 0, neutral: 0, fail: 0 };
+      const isPropertyScope = currentScope === 'property';
+
+      const vendorBudget = calculateTotalVendorBudget();
+      const sbVendorPerDoor = document.getElementById('sidebarVendorPerDoor');
+      const sbVendorMode = document.getElementById('sidebarVendorModeTag');
+      if (sbVendorPerDoor) sbVendorPerDoor.textContent = `${fmtCurrency(vendorBudget.perDoorAnnual)} / unit / yr`;
+      if (sbVendorMode) sbVendorMode.textContent = vendorConfig.pricingPercentile === 'p75_conservative' ? 'Conservative 75th Pct' : 'Median 50th Pct';
+
+      document.getElementById('recBadge-population').textContent = `Rec: >= ${benchmarks.minPopulation.value.toLocaleString()}`;
+      document.getElementById('recBadge-popGrowth').textContent = `Rec: >= ${benchmarks.minPopGrowth.value}%`;
+      document.getElementById('recBadge-jobGrowth').textContent = `Rec: >= ${benchmarks.minJobGrowth.value}%`;
+      document.getElementById('recBadge-unemployment').textContent = `Rec: <= ${benchmarks.maxUnemployment.value}%`;
+      document.getElementById('recBadge-majorEmployers').textContent = `Rec: >= ${benchmarks.minEmployers.value} Employers`;
+      document.getElementById('recBadge-medianIncome').textContent = `Rec: >= ${benchmarks.minIncomeToRent.value}x Rent`;
+      document.getElementById('recBadge-vacancyRate').textContent = `Rec: <= ${benchmarks.maxVacancyRate.value}%`;
+      document.getElementById('recBadge-renterShare').textContent = `Rec: >= ${benchmarks.minRenterShare.value}%`;
+      document.getElementById('recBadge-medianHomePrice').textContent = `Rec: >= $${benchmarks.minHomePrice.value.toLocaleString()}`;
+      document.getElementById('recBadge-marketCapRate').textContent = `Rec: >= ${benchmarks.minCapRate.value.toFixed(1)}%`;
+      document.getElementById('recBadge-violentCrimeIndex').textContent = `Rec: <= ${benchmarks.maxViolentCrimeIndex.value}`;
+      document.getElementById('recBadge-totalUnits').textContent = `Rec: >= ${benchmarks.minUnits.value} Units`;
+      document.getElementById('recBadge-yearBuilt').textContent = `Rec: >= ${benchmarks.minYearBuilt.value}`;
+      document.getElementById('recBadge-occupancy').textContent = `Rec: >= ${benchmarks.minOccupancy.value}%`;
+      document.getElementById('recBadge-twoBedMix').textContent = `Rec: >= ${benchmarks.minTwoBedMix.value}%`;
+      document.getElementById('recBadge-studioUnits').textContent = `Rec: <= ${benchmarks.maxStudios.value} Studios`;
+      document.getElementById('recBadge-oneBedSqft').textContent = `Rec: >= ${benchmarks.minOneBedSqft.value} SF`;
+      document.getElementById('recBadge-twoBedSqft').textContent = `Rec: >= ${benchmarks.minTwoBedSqft.value} SF`;
+      document.getElementById('recBadge-ltv').textContent = `Rec: ${benchmarks.minLtv.value}% - ${benchmarks.maxLtv.value}%`;
+      document.getElementById('recBadge-capRate').textContent = `Rec: >= ${benchmarks.minCapRate.value.toFixed(1)}%`;
+      document.getElementById('recBadge-dscr').textContent = `Rec: >= ${benchmarks.minDscr.value.toFixed(2)}x`;
+      document.getElementById('recBadge-coc').textContent = `Rec: >= ${benchmarks.minCoc.value.toFixed(1)}%`;
+      document.getElementById('recBadge-oer').textContent = `Rec: <= ${benchmarks.maxOer.value.toFixed(0)}%`;
+
+      const pop = numVal('population');
+      const popSt = evaluateMetricStatus(pop, benchmarks.minPopulation.value, 'min');
+      renderAdvisory('adv-population', 'card-population', popSt === 'fail', `>= ${benchmarks.minPopulation.value.toLocaleString()}`, `${(pop - benchmarks.minPopulation.value).toLocaleString()} vs target`, benchmarks.minPopulation.why, 'Market & Crime', 'Area / Metro Population', popSt);
+
+      const popGrowth = numVal('popGrowth');
+      const popGrowthSt = evaluateMetricStatus(popGrowth, benchmarks.minPopGrowth.value, 'min');
+      renderAdvisory('adv-popGrowth', 'card-popGrowth', popGrowthSt === 'fail', `>= ${benchmarks.minPopGrowth.value}%`, `${(popGrowth - benchmarks.minPopGrowth.value).toFixed(1)}% variance`, benchmarks.minPopGrowth.why, 'Market & Crime', 'Population Growth %', popGrowthSt);
+
+      const jobGrowth = numVal('jobGrowth');
+      const jobGrowthSt = evaluateMetricStatus(jobGrowth, benchmarks.minJobGrowth.value, 'min');
+      renderAdvisory('adv-jobGrowth', 'card-jobGrowth', jobGrowthSt === 'fail', `>= ${benchmarks.minJobGrowth.value}%`, `${(jobGrowth - benchmarks.minJobGrowth.value).toFixed(1)}% variance`, benchmarks.minJobGrowth.why, 'Market & Crime', 'Job Growth %', jobGrowthSt);
+
+      const unemployment = numVal('unemployment');
+      const unempSt = evaluateMetricStatus(unemployment, benchmarks.maxUnemployment.value, 'max');
+      renderAdvisory('adv-unemployment', 'card-unemployment', unempSt === 'fail', `<= ${benchmarks.maxUnemployment.value}%`, `${(unemployment - benchmarks.maxUnemployment.value).toFixed(1)}% vs max`, benchmarks.maxUnemployment.why, 'Market & Crime', 'Unemployment Rate %', unempSt);
+
+      const employers = numVal('majorEmployers');
+      const totalLabor = Math.max(1, deepData.totalEmployedLaborForce);
+      const top5Sum = deepData.top5Employers.reduce((acc, e) => acc + (e.employees || 0), 0);
+      const top5SharePct = (top5Sum / totalLabor) * 100;
+      const maxSingleSharePct = (Math.max(...deepData.top5Employers.map(e => e.employees || 0)) / totalLabor) * 100;
+      const empConcentrationFail = employers < benchmarks.minEmployers.value || maxSingleSharePct > benchmarks.maxSingleEmployerShare.value || top5SharePct > benchmarks.maxTop5EmployerShare.value;
+      const empSt = empConcentrationFail ? 'fail' : (employers === benchmarks.minEmployers.value || top5SharePct > benchmarks.maxTop5EmployerShare.value * 0.85 ? 'neutral' : 'pass');
+      renderAdvisory('adv-majorEmployers', 'card-majorEmployers', empConcentrationFail, `>= ${benchmarks.minEmployers.value} Employers & Top-5 <= ${benchmarks.maxTop5EmployerShare.value}%`, `Top-5 Share: ${top5SharePct.toFixed(1)}% | Single Max: ${maxSingleSharePct.toFixed(1)}%`, benchmarks.minEmployers.why, 'Market & Crime', 'Employer Count & Concentration', empSt);
+
+      const medianIncome = numVal('medianIncome');
+      const avgRent = numVal('avgRent');
+      const annualizedRent = avgRent * 12;
+      const incomeToRentRatio = annualizedRent > 0 ? (medianIncome / annualizedRent) : 0;
+      const requiredIncome = annualizedRent * benchmarks.minIncomeToRent.value;
+      const incSt = evaluateMetricStatus(incomeToRentRatio, benchmarks.minIncomeToRent.value, 'min', 0.10);
+
+      [document.getElementById('incomeRatioBadge'), document.getElementById('incomeRatioBadgeProp')].forEach(badge => {
+        if (!badge) return;
+        const th = getStatusTheme(incSt);
+        badge.textContent = `${th.label} • ${incomeToRentRatio.toFixed(2)}x Inc`;
+        badge.className = `text-[11px] font-bold px-2 py-0.5 rounded-full border ${th.pill}`;
       });
-      updateLocationLinks();
-      if (typeof renderVendorDirectory === 'function') renderVendorDirectory();
-      showToast('Cleared location & submarket fields');
+
+      renderAdvisory('adv-medianIncome', 'card-medianIncome', incSt === 'fail', `>= ${benchmarks.minIncomeToRent.value}x Rent (${fmtCurrency(requiredIncome)})`, `Current: ${incomeToRentRatio.toFixed(2)}x`, benchmarks.minIncomeToRent.why, 'Market & Crime', 'Median Income vs. 3x Rent', incSt);
+
+      const vacancyRate = numVal('vacancyRate');
+      const vacSt = evaluateMetricStatus(vacancyRate, benchmarks.maxVacancyRate.value, 'max');
+      renderAdvisory('adv-vacancyRate', 'card-vacancyRate', vacSt === 'fail', `<= ${benchmarks.maxVacancyRate.value}%`, `${(vacancyRate - benchmarks.maxVacancyRate.value).toFixed(1)}% vs max`, benchmarks.maxVacancyRate.why, 'Market & Crime', 'Market Housing Vacancy %', vacSt);
+
+      const renterShare = numVal('renterShare');
+      const rentShareSt = evaluateMetricStatus(renterShare, benchmarks.minRenterShare.value, 'min');
+      renderAdvisory('adv-renterShare', 'card-renterShare', rentShareSt === 'fail', `>= ${benchmarks.minRenterShare.value}%`, `${(renterShare - benchmarks.minRenterShare.value).toFixed(1)}% vs target`, benchmarks.minRenterShare.why, 'Market & Crime', 'Homes Rented Share %', rentShareSt);
+
+      const medianHomePrice = numVal('medianHomePrice');
+      const homeSt = evaluateMetricStatus(medianHomePrice, benchmarks.minHomePrice.value, 'min');
+      renderAdvisory('adv-medianHomePrice', 'card-medianHomePrice', homeSt === 'fail', `>= $${benchmarks.minHomePrice.value.toLocaleString()}`, `${fmtCurrency(medianHomePrice - benchmarks.minHomePrice.value)} vs target`, benchmarks.minHomePrice.why, 'Market & Crime', 'Median Home Price', homeSt);
+
+      const marketCapRate = numVal('marketCapRate');
+      const mCapSt = evaluateMetricStatus(marketCapRate, benchmarks.minCapRate.value, 'min', 0.08);
+      renderAdvisory('adv-marketCapRate', 'card-marketCapRate', mCapSt === 'fail', `>= ${benchmarks.minCapRate.value.toFixed(1)}%`, `${(marketCapRate - benchmarks.minCapRate.value).toFixed(2)}% vs target`, benchmarks.minCapRate.why, 'Market & Crime', 'Verified Submarket Cap Rate', mCapSt);
+
+      const crimeLevel = document.getElementById('crimeLevel').value;
+      const crimeSt = crimeLevel === 'high' ? 'fail' : (crimeLevel === 'elevated' ? 'neutral' : 'pass');
+      renderAdvisory('adv-crimeLevel', 'card-crimeLevel', crimeSt === 'fail', 'Low or Moderate Crime', crimeLevel === 'high' ? 'High Crime (Class D Risk)' : (crimeLevel === 'elevated' ? 'Elevated (Watch)' : 'Safe / Stable'), 'High crime drives heavy tenant turnover, collections loss, and cap-rate expansion. Always verify address logs on SpotCrime and with local police.', 'Market & Crime', 'Area Crime & Safety Level', crimeSt);
+
+      const violentCrimeIdx = numVal('violentCrimeIndex');
+      const vCrimeSt = evaluateMetricStatus(violentCrimeIdx, benchmarks.maxViolentCrimeIndex.value, 'max');
+      renderAdvisory('adv-violentCrimeIndex', 'card-violentCrimeIndex', vCrimeSt === 'fail', `<= ${benchmarks.maxViolentCrimeIndex.value}`, `${(violentCrimeIdx - benchmarks.maxViolentCrimeIndex.value).toFixed(1)} pts vs max`, benchmarks.maxViolentCrimeIndex.why, 'Market & Crime', 'Violent Crime Index', vCrimeSt);
+
+      const infraIds = ['infraHighway', 'infraAirport', 'infraRetail', 'infraGrocery', 'infraTransit', 'infraSchools'];
+      const infraChecked = infraIds.filter(id => document.getElementById(id).checked).length;
+      const infraSt = infraChecked >= 5 ? 'pass' : (infraChecked === 4 ? 'neutral' : 'fail');
+      const infraTh = getStatusTheme(infraSt);
+      const infraBadge = document.getElementById('infraScoreBadge');
+      infraBadge.textContent = `${infraTh.label} • ${infraChecked} / 6`;
+      infraBadge.className = `text-xs font-bold px-2 py-0.5 rounded-full border ${infraTh.pill}`;
+
+      renderAdvisory('adv-infra', null, infraSt === 'fail', 'At least 5 of 6 infrastructure drivers', `${infraChecked} / 6 checked`, 'Proximity to major highways, a commercial airport, retail hubs, groceries, transit, and good schools anchors long-term occupancy.', 'Market & Crime', 'Infrastructure & Demand Drivers', infraSt);
+
+      const purchasePrice = numVal('purchasePrice');
+      const totalUnits = Math.max(1, numVal('totalUnits'));
+      const pricePerDoor = purchasePrice / totalUnits;
+      document.getElementById('pricePerDoorTag').textContent = `${fmtCurrency(pricePerDoor)} / door`;
+
+      const gpr = numVal('gprAnnual');
+      const econVacPct = numVal('econVacancy') / 100;
+      const otherIncome = numVal('otherIncome');
+      const egi = gpr * (1 - econVacPct) + otherIncome;
+      const opex = numVal('opexAnnual');
+      const noi = egi - opex;
+      const oer = egi > 0 ? (opex / egi) * 100 : 0;
+      const capexPerUnit = numVal('capexPerUnit');
+      const totalCapex = capexPerUnit * totalUnits;
+
+      const ltvPct = numVal('ltv');
+      const loanAmount = purchasePrice * (ltvPct / 100);
+      const downPayment = purchasePrice - loanAmount;
+      const closingAndRehab = numVal('closingAndRehab');
+      const totalEquity = downPayment + closingAndRehab;
+
+      const rate = numVal('interestRate') / 100;
+      const amortYears = Math.max(1, numVal('amortYears'));
+      const monthlyRate = rate / 12;
+      const numPayments = amortYears * 12;
+
+      let annualDebtService = 0;
+      if (loanAmount > 0) {
+        if (monthlyRate > 0) {
+          const monthlyPmt = loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, numPayments)) / (Math.pow(1 + monthlyRate, numPayments) - 1);
+          annualDebtService = monthlyPmt * 12;
+        } else {
+          annualDebtService = loanAmount / amortYears;
+        }
+      }
+
+      const annualCashFlow = noi - annualDebtService;
+      const capRate = purchasePrice > 0 ? (noi / purchasePrice) * 100 : 0;
+      const noiAfterCapex = noi - totalCapex;
+      const dscr = annualDebtService > 0 ? (noiAfterCapex / annualDebtService) : 0;
+      const coc = totalEquity > 0 ? (annualCashFlow / totalEquity) * 100 : 0;
+
+      if (isPropertyScope) {
+        const unitsSt = evaluateMetricStatus(totalUnits, benchmarks.minUnits.value, 'min');
+        renderAdvisory('adv-totalUnits', 'card-totalUnits', unitsSt === 'fail', `>= ${benchmarks.minUnits.value} units`, `${totalUnits - benchmarks.minUnits.value} units vs target`, benchmarks.minUnits.why, 'Property Specs', 'Total Units / Doors', unitsSt);
+
+        const yearBuilt = numVal('yearBuilt');
+        const yrSt = yearBuilt < benchmarks.minYearBuilt.value ? 'fail' : (yearBuilt < 1990 ? 'neutral' : 'pass');
+        renderAdvisory('adv-yearBuilt', 'card-yearBuilt', yrSt === 'fail', `>= ${benchmarks.minYearBuilt.value} (1990+ preferred)`, `${yearBuilt - benchmarks.minYearBuilt.value} yrs vs target`, benchmarks.minYearBuilt.why, 'Property Specs', 'Year Built / Vintage', yrSt);
+
+        const occupancy = numVal('occupancy');
+        const occSt = evaluateMetricStatus(occupancy, benchmarks.minOccupancy.value, 'min', 0.03);
+        renderAdvisory('adv-occupancy', 'card-occupancy', occSt === 'fail', `>= ${benchmarks.minOccupancy.value}%`, `${(occupancy - benchmarks.minOccupancy.value).toFixed(1)}% vs target`, benchmarks.minOccupancy.why, 'Property Specs', 'Current Physical Occupancy %', occSt);
+
+        const assetClass = document.getElementById('assetClass').value;
+        const clsSt = assetClass === 'D_in_D' ? 'fail' : ((assetClass === 'C_in_C' || assetClass === 'A_in_A') ? 'neutral' : 'pass');
+        renderAdvisory('adv-assetClass', 'card-assetClass', clsSt === 'fail', 'Class C in B area or Class B in A area', assetClass === 'D_in_D' ? 'Class D Area Fail' : (clsSt === 'neutral' ? 'Neutral Positioning' : 'Optimal Positioning'), 'Buying a Class C building in a Class B neighborhood (or B in A) allows you to force appreciation through renovations without fighting neighborhood decline.', 'Property Specs', 'Asset / Area Class Positioning', clsSt);
+
+        const twoBedMix = numVal('twoBedMix');
+        const mixSt = evaluateMetricStatus(twoBedMix, benchmarks.minTwoBedMix.value, 'min');
+        renderAdvisory('adv-twoBedMix', 'card-twoBedMix', mixSt === 'fail', `>= ${benchmarks.minTwoBedMix.value}% 2BR+`, `${(twoBedMix - benchmarks.minTwoBedMix.value).toFixed(0)}% vs target`, benchmarks.minTwoBedMix.why, 'Property Specs', '2-Bedroom+ Unit Mix %', mixSt);
+
+        const studioUnits = numVal('studioUnits');
+        const stuSt = studioUnits > benchmarks.maxStudios.value ? 'fail' : 'pass';
+        renderAdvisory('adv-studioUnits', 'card-studioUnits', stuSt === 'fail', `<= ${benchmarks.maxStudios.value} studios`, `+${studioUnits - benchmarks.maxStudios.value} studio units`, benchmarks.maxStudios.why, 'Property Specs', 'Studio Unit Count', stuSt);
+
+        const oneBedSqft = numVal('oneBedSqft');
+        const oneBrSt = evaluateMetricStatus(oneBedSqft, benchmarks.minOneBedSqft.value, 'min', 0.08);
+        renderAdvisory('adv-oneBedSqft', 'card-oneBedSqft', oneBrSt === 'fail', `>= ${benchmarks.minOneBedSqft.value} SF`, `${oneBedSqft - benchmarks.minOneBedSqft.value} SF vs target`, benchmarks.minOneBedSqft.why, 'Property Specs', '1BR Average Size', oneBrSt);
+
+        const twoBedSqft = numVal('twoBedSqft');
+        const twoBrSt = evaluateMetricStatus(twoBedSqft, benchmarks.minTwoBedSqft.value, 'min', 0.08);
+        renderAdvisory('adv-twoBedSqft', 'card-twoBedSqft', twoBrSt === 'fail', `>= ${benchmarks.minTwoBedSqft.value} SF`, `${twoBedSqft - benchmarks.minTwoBedSqft.value} SF vs target`, benchmarks.minTwoBedSqft.why, 'Property Specs', '2BR Average Size', twoBrSt);
+
+        let flaggedHazards = 0;
+        HAZARD_ITEMS.forEach(h => {
+          const checked = document.getElementById(h.id).checked;
+          if (checked) flaggedHazards++;
+          renderAdvisory(`adv-${h.id}`, `wrap-${h.id}`, checked, h.rec, 'Flagged on Property', h.why, 'Property Specs', h.label, checked ? 'fail' : 'pass');
+        });
+        const hazardBadge = document.getElementById('hazardCountBadge');
+        hazardBadge.textContent = `${flaggedHazards} Flagged`;
+        hazardBadge.className = flaggedHazards === 0
+          ? 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
+          : 'text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+
+        document.getElementById('opexPerDoorTag').textContent = `${fmtCurrency(opex / totalUnits)}/door`;
+        document.getElementById('totalCapexTag').textContent = fmtCurrency(totalCapex);
+        document.getElementById('out-egi').textContent = fmtCurrency(egi);
+        document.getElementById('out-opex').textContent = `-${fmtCurrency(opex)}`;
+        document.getElementById('out-noi').textContent = fmtCurrency(noi);
+        document.getElementById('out-ltvLabel').textContent = `${ltvPct}%`;
+        document.getElementById('out-loanAmount').textContent = fmtCurrency(loanAmount);
+        document.getElementById('out-totalEquity').textContent = fmtCurrency(totalEquity);
+        document.getElementById('out-debtService').textContent = `-${fmtCurrency(annualDebtService)}`;
+        document.getElementById('out-cashFlow').textContent = fmtCurrency(annualCashFlow);
+
+        document.getElementById('out-capRate').textContent = `${capRate.toFixed(2)}%`;
+        document.getElementById('out-dscr').textContent = `${dscr.toFixed(2)}x`;
+        document.getElementById('out-coc').textContent = `${coc.toFixed(2)}%`;
+        document.getElementById('out-oer').textContent = `${oer.toFixed(1)}%`;
+
+        const oerSt = evaluateMetricStatus(oer, benchmarks.maxOer.value, 'max', 0.10);
+        renderAdvisory('adv-oer', 'card-oerCard', oerSt === 'fail', `<= ${benchmarks.maxOer.value}% (~40% stabilized)`, `Current: ${oer.toFixed(1)}%`, benchmarks.maxOer.why, 'Underwriting', 'Operating Expense Ratio (OER)', oerSt);
+
+        const capexSt = (capexPerUnit < 200 || capexPerUnit > 400) ? 'fail' : 'pass';
+        renderAdvisory('adv-capexPerUnit', 'card-capexPerUnit', capexSt === 'fail', '$200 - $400 / unit / yr', `Current: $${capexPerUnit}/unit`, 'Budgeting $200–$400/door annually ensures adequate reserves for roofs, HVAC, paving, and unit turns.', 'Underwriting', 'CapEx Reserves per Unit', capexSt);
+
+        const ltvSt = (ltvPct < benchmarks.minLtv.value || ltvPct > benchmarks.maxLtv.value) ? 'fail' : 'pass';
+        renderAdvisory('adv-ltv', 'card-ltv', ltvSt === 'fail', `${benchmarks.minLtv.value}% - ${benchmarks.maxLtv.value}% LTV`, `Current: ${ltvPct}%`, ltvPct > benchmarks.maxLtv.value ? benchmarks.maxLtv.why : benchmarks.minLtv.why, 'Underwriting', 'Loan-to-Value (LTV)', ltvSt);
+
+        const capSt = evaluateMetricStatus(capRate, benchmarks.minCapRate.value, 'min', 0.08);
+        renderAdvisory('adv-capRate', 'card-capRate', capSt === 'fail', `>= ${benchmarks.minCapRate.value.toFixed(1)}%`, `${(capRate - benchmarks.minCapRate.value).toFixed(2)}% vs target`, benchmarks.minCapRate.why, 'Underwriting', 'Going-In Cap Rate', capSt);
+
+        const dscrSt = dscr < 1.25 ? 'fail' : (dscr < benchmarks.minDscr.value ? 'neutral' : 'pass');
+        renderAdvisory('adv-dscr', 'card-dscr', dscr < benchmarks.minDscr.value, `>= ${benchmarks.minDscr.value.toFixed(2)}x (1.25x bank min)`, `${(dscr - benchmarks.minDscr.value).toFixed(2)}x vs target`, benchmarks.minDscr.why, 'Underwriting', 'Debt Service Coverage Ratio (DSCR)', dscrSt);
+
+        const cocSt = evaluateMetricStatus(coc, benchmarks.minCoc.value, 'min', 0.15);
+        renderAdvisory('adv-coc', 'card-coc', cocSt === 'fail', `>= ${benchmarks.minCoc.value.toFixed(1)}%`, `${(coc - benchmarks.minCoc.value).toFixed(2)}% vs target`, benchmarks.minCoc.why, 'Underwriting', 'Cash-on-Cash Return (CoC)', cocSt);
+      }
+
+      const totalChecks = Math.max(1, statusTallies.pass + statusTallies.neutral + statusTallies.fail);
+      const weightedScore = statusTallies.pass + (statusTallies.neutral * 0.5);
+      const fitPct = Math.max(0, Math.round((weightedScore / totalChecks) * 100));
+      const fitBadge = document.getElementById('fitScoreBadge');
+      fitBadge.textContent = `Fit Score: ${fitPct}%`;
+      fitBadge.className = fitPct >= 80
+        ? 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+        : (fitPct >= 60
+          ? 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30'
+          : 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/25 text-rose-200 border border-rose-400/40');
+
+      const summaryBar = document.getElementById('statusSummaryBar');
+      if (summaryBar) {
+        summaryBar.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Live Scorecard:</span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold">
+              <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+              ${statusTallies.pass} Good / Meets Standard
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 font-bold">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              ${statusTallies.neutral} Neutral / Watch Zone
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300 font-bold">
+              <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+              ${statusTallies.fail} Below Standard / Red Flag
+            </span>
+          </div>
+          <span class="text-[11px] text-slate-500 font-medium">Green = Pass • Amber = Borderline • Red = Outside Target</span>
+        `;
+      }
+
+      updateKpiStrip({
+        isPropertyScope, pop, popGrowth, jobGrowth, vacancyRate, incomeToRentRatio, marketCapRate,
+        noi, capRate, dscr, coc, pricePerDoor
+      });
+
+      updateAdvisoryBadgesAndDrawer();
+      renderSvgRadar({ pop, popGrowth, jobGrowth, vacancyRate, incomeToRentRatio, marketCapRate });
+      if (isPropertyScope) {
+        renderSvgWaterfall({ egi, opex, annualDebtService, annualCashFlow });
+      }
+    }
+
+    function updateKpiStrip(m) {
+      const kpis = m.isPropertyScope ? [
+        { label: 'Net Operating Income', val: fmtCurrency(m.noi), sub: `${fmtCurrency(m.pricePerDoor)} / door`, status: m.noi > 0 ? 'pass' : 'fail' },
+        { label: 'Going-In Cap Rate', val: `${m.capRate.toFixed(2)}%`, sub: `Target >= ${benchmarks.minCapRate.value.toFixed(1)}%`, status: evaluateMetricStatus(m.capRate, benchmarks.minCapRate.value, 'min', 0.08) },
+        { label: 'DSCR (Post-CapEx)', val: `${m.dscr.toFixed(2)}x`, sub: `Target >= ${benchmarks.minDscr.value.toFixed(2)}x`, status: m.dscr < 1.25 ? 'fail' : (m.dscr < benchmarks.minDscr.value ? 'neutral' : 'pass') },
+        { label: 'Cash-on-Cash', val: `${m.coc.toFixed(2)}%`, sub: `Target >= ${benchmarks.minCoc.value.toFixed(1)}%`, status: evaluateMetricStatus(m.coc, benchmarks.minCoc.value, 'min', 0.15) },
+        { label: 'Income / Rent Ratio', val: `${m.incomeToRentRatio.toFixed(2)}x`, sub: `Target >= ${benchmarks.minIncomeToRent.value.toFixed(1)}x`, status: evaluateMetricStatus(m.incomeToRentRatio, benchmarks.minIncomeToRent.value, 'min', 0.10) },
+        { label: 'Market Vacancy', val: `${m.vacancyRate.toFixed(1)}%`, sub: `Target <= ${benchmarks.maxVacancyRate.value.toFixed(1)}%`, status: evaluateMetricStatus(m.vacancyRate, benchmarks.maxVacancyRate.value, 'max') }
+      ] : [
+        { label: 'Area Population', val: m.pop >= 1000000 ? `${(m.pop / 1000000).toFixed(2)}M` : m.pop.toLocaleString(), sub: `Target >= ${benchmarks.minPopulation.value.toLocaleString()}`, status: evaluateMetricStatus(m.pop, benchmarks.minPopulation.value, 'min') },
+        { label: 'Population Growth', val: `${m.popGrowth.toFixed(1)}%`, sub: `Target >= ${benchmarks.minPopGrowth.value.toFixed(1)}%`, status: evaluateMetricStatus(m.popGrowth, benchmarks.minPopGrowth.value, 'min') },
+        { label: 'Job Growth', val: `${m.jobGrowth.toFixed(1)}%`, sub: `Target >= ${benchmarks.minJobGrowth.value.toFixed(1)}%`, status: evaluateMetricStatus(m.jobGrowth, benchmarks.minJobGrowth.value, 'min') },
+        { label: 'Market Vacancy', val: `${m.vacancyRate.toFixed(1)}%`, sub: `Target <= ${benchmarks.maxVacancyRate.value.toFixed(1)}%`, status: evaluateMetricStatus(m.vacancyRate, benchmarks.maxVacancyRate.value, 'max') },
+        { label: 'Income / Rent Ratio', val: `${m.incomeToRentRatio.toFixed(2)}x`, sub: `Target >= ${benchmarks.minIncomeToRent.value.toFixed(1)}x`, status: evaluateMetricStatus(m.incomeToRentRatio, benchmarks.minIncomeToRent.value, 'min', 0.10) },
+        { label: 'Verified Cap Rate', val: `${m.marketCapRate.toFixed(2)}%`, sub: `Target >= ${benchmarks.minCapRate.value.toFixed(1)}%`, status: evaluateMetricStatus(m.marketCapRate, benchmarks.minCapRate.value, 'min', 0.08) }
+      ];
+
+      document.getElementById('kpiStrip').innerHTML = kpis.map(k => {
+        const th = getStatusTheme(k.status);
+        return `
+          <div class="bg-white rounded-2xl border-2 ${th.border} ${th.bg} p-3.5 shadow-xs">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-semibold text-slate-600 uppercase tracking-wide">${k.label}</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold border ${th.pill}">${th.label}</span>
+            </div>
+            <div class="text-lg font-extrabold text-slate-900">${k.val}</div>
+            <div class="text-[11px] ${k.status === 'pass' ? 'text-slate-600' : th.text + ' font-semibold'} mt-0.5">${k.sub}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     function updateLocationLinks() {
