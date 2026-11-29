@@ -167,6 +167,16 @@
       <!-- LIVE SUBMISSION FEEDBACK BAR -->
       <div id="locationFeedbackBar" class="hidden rounded-xl px-3.5 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 border"></div>
 
+      <!-- AI + LIVE WEB RESEARCH KEY STRIP (UNLOCKS FULL AUTO-FILL FOR ANY CITY/ADDRESS) -->
+      <div class="pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Live Web Research Engine:</span>
+          <input id="inp-globalGeminiKey" type="password" placeholder="Paste free Gemini API Key (AIza...) to auto-pull Jobs, Rents, Caps, Crime & Top-5 Employers..." oninput="saveGlobalGeminiKey(this.value)" class="w-64 sm:w-80 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-medium focus:outline-none focus:border-emerald-500" />
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold">Get Free Key ↗</a>
+        </div>
+        <span id="lbl-researchEngineStatus" class="text-[11px] font-semibold text-slate-500">Census API Ready • Add Gemini Key for Full 19-Metric Web Pull</span>
+      </div>
+
       <!-- DEAL STAGE & ANALYST SIGN-OFF STRIP -->
       <div class="pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-2">
@@ -1443,6 +1453,36 @@
     // =========================================================================
     // 4. LOCATION INPUTS, AUTO-GEOCODING & SUBMISSION FEEDBACK
     // =========================================================================
+    const STATE_FIPS = {
+      AL:'01',AK:'02',AZ:'04',AR:'05',CA:'06',CO:'08',CT:'09',DE:'10',DC:'11',FL:'12',
+      GA:'13',HI:'15',ID:'16',IL:'17',IN:'18',IA:'19',KS:'20',KY:'21',LA:'22',ME:'23',
+      MD:'24',MA:'25',MI:'26',MN:'27',MS:'28',MO:'29',MT:'30',NE:'31',NV:'32',NH:'33',
+      NJ:'34',NM:'35',NY:'36',NC:'37',ND:'38',OH:'39',OK:'40',OR:'41',PA:'42',RI:'44',
+      SC:'45',SD:'46',TN:'47',TX:'48',UT:'49',VT:'50',VA:'51',WA:'53',WV:'54',WI:'55',WY:'56'
+    };
+
+    function saveGlobalGeminiKey(val) {
+      const k = (val || '').trim();
+      if (k) localStorage.setItem(STUDIO_KEY_STORAGE, k);
+      else localStorage.removeItem(STUDIO_KEY_STORAGE);
+      updateResearchEngineBadge();
+    }
+
+    function updateResearchEngineBadge() {
+      const k = (localStorage.getItem(STUDIO_KEY_STORAGE) || '').trim();
+      const lbl = document.getElementById('lbl-researchEngineStatus');
+      const inp = document.getElementById('inp-globalGeminiKey');
+      const tvInp = document.getElementById('tvStudioKeyInput');
+      if (inp && document.activeElement !== inp) inp.value = k;
+      if (tvInp && document.activeElement !== tvInp) tvInp.value = k;
+      if (lbl) {
+        lbl.textContent = k
+          ? '✓ Full Dual-Engine Active (U.S. Census API + Live Google Search Grounding)'
+          : 'Census API Ready • Paste Free Gemini Key (AIza...) to Auto-Pull Jobs, Caps, Crime & Employers';
+        lbl.className = k ? 'text-[11px] font-bold text-emerald-700' : 'text-[11px] font-semibold text-slate-500';
+      }
+    }
+
     function setScope(scopeVal) {
       appState.scope = scopeVal;
       saveState();
@@ -1484,7 +1524,240 @@
         clearTimeout(_zipDebounce);
         _zipDebounce = setTimeout(() => {
           fetchCensusByZip(fiveDigit[0], '', false);
-        }, 450);
+        }, 500);
+      }
+    }
+
+    async function fetchCensusByCityState(cityRaw, stRaw) {
+      const st = (stRaw || '').trim().toUpperCase();
+      const fips = STATE_FIPS[st];
+      if (!fips || !cityRaw) return false;
+
+      setLocationFeedback('loading', `Querying U.S. Census Bureau Place API for ${cityRaw}, ${st}...`);
+      try {
+        const vars = 'NAME,B01003_001E,B19013_001E,B17001_002E,B17001_001E,B25002_001E,B25002_003E,B25003_001E,B25003_003E,B25064_001E';
+        const listRes = await fetch(`https://api.census.gov/data/2023/acs/acs5?get=${vars}&for=place:*&in=state:${fips}`);
+        if (!listRes.ok) throw new Error('Census Place API unavailable');
+        const rows = await listRes.json();
+        const target = cityRaw.toLowerCase().trim();
+
+        let matched = null;
+        for (let i = 1; i < rows.length; i++) {
+          const placeName = (rows[i][0] || '').toLowerCase();
+          if (placeName.startsWith(target + ' city') || placeName.startsWith(target + ' town') || placeName.startsWith(target + ' metro') || placeName.startsWith(target + ',')) {
+            matched = rows[i];
+            break;
+          }
+        }
+        if (!matched) {
+          for (let i = 1; i < rows.length; i++) {
+            if ((rows[i][0] || '').toLowerCase().includes(target)) {
+              matched = rows[i];
+              break;
+            }
+          }
+        }
+        if (!matched) return false;
+
+        const placeCode = matched[matched.length - 1];
+        const pop = parseInt(matched[1], 10);
+        const inc = parseInt(matched[2], 10);
+        const povNum = parseInt(matched[3], 10);
+        const povDen = parseInt(matched[4], 10);
+        const totUnits = parseInt(matched[5], 10);
+        const vacUnits = parseInt(matched[6], 10);
+        const occUnits = parseInt(matched[7], 10);
+        const renterUnits = parseInt(matched[8], 10);
+        const medRent = parseInt(matched[9], 10);
+
+        if (pop > 0) appState.metrics.population = pop;
+        if (inc > 0) appState.metrics.medianIncome = inc;
+        if (povDen > 0) appState.metrics.povertyRate = parseFloat(((povNum / povDen) * 100).toFixed(1));
+        if (totUnits > 0) appState.metrics.vacancyRate = parseFloat(((vacUnits / totUnits) * 100).toFixed(1));
+        if (occUnits > 0) appState.metrics.renterShare = parseFloat(((renterUnits / occUnits) * 100).toFixed(1));
+        if (medRent > 0 && !appState.metrics.marketRent) appState.metrics.marketRent = medRent;
+
+        // 2018 ACS 5-Year comparison for 5-Yr Pop Growth & Income Growth
+        try {
+          const res18 = await fetch(`https://api.census.gov/data/2018/acs/acs5?get=B01003_001E,B19013_001E&for=place:${placeCode}&in=state:${fips}`);
+          if (res18.ok) {
+            const d18 = await res18.json();
+            if (d18 && d18.length >= 2) {
+              const pop18 = parseInt(d18[1][0], 10);
+              const inc18 = parseInt(d18[1][1], 10);
+              if (pop > 0 && pop18 > 0) appState.metrics.popGrowth5Yr = parseFloat((((pop - pop18) / pop18) * 100).toFixed(1));
+              if (inc > 0 && inc18 > 0) appState.metrics.incomeGrowthYoY = parseFloat(((Math.pow(inc / inc18, 1 / 5) - 1) * 100).toFixed(1));
+            }
+          }
+        } catch (e) {}
+
+        const qEnc = encodeURIComponent(`${cityRaw} ${st}`);
+        appState.sources.pop = `https://data.census.gov/all?q=${qEnc}`;
+        appState.sources.income = `https://data.census.gov/all?q=${qEnc}`;
+        appState.sources.housing = `https://data.census.gov/all?q=${qEnc}`;
+        saveState();
+        refreshAll();
+        setLocationFeedback('success', `Loaded U.S. Census City Data for ${matched[0]} — Pop: ${fmtInt(pop)}, Income: ${fmtCurrency(inc)}, Vacancy: ${appState.metrics.vacancyRate}%, Renter Share: ${appState.metrics.renterShare}%.`);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function fetchGroundedMarketResearch(locationQuery) {
+      const apiKey = (localStorage.getItem(STUDIO_KEY_STORAGE) || '').trim();
+      if (!apiKey) return false;
+
+      setLocationFeedback('loading', `Running Live Google Search Grounded Underwriting Pull for "${locationQuery}"...`);
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const prompt = `Research current, verified multifamily real estate and economic metrics for: "${locationQuery}".
+Return ONLY a valid JSON object (no markdown fences) with these exact keys using verified web search figures (use null if genuinely unavailable):
+{
+  "city": "string",
+  "state": "2-letter state code",
+  "zip": "5-digit zip if found",
+  "population": number,
+  "popGrowth5Yr": number,
+  "jobGrowthYoY": number,
+  "unemploymentRate": number,
+  "medianIncome": number,
+  "incomeGrowthYoY": number,
+  "povertyRate": number,
+  "vacancyRate": number,
+  "renterShare": number,
+  "pipelineUnitsPct": number,
+  "effectiveTaxRate": number,
+  "inPlaceRent": number,
+  "marketRent": number,
+  "submarketCapRate": number,
+  "pricePerDoor": number,
+  "violentCrimeIdx": number,
+  "propertyCrimeIdx": number,
+  "schoolRating": number,
+  "employers": [
+    {"name": "string", "sector": "string", "employees": number, "sharePct": number}
+  ]
+}`;
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            tools: [{ google_search: {} }]
+          })
+        });
+        if (!res.ok) throw new Error('Gemini API HTTP ' + res.status);
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) throw new Error('No JSON returned');
+        const parsed = JSON.parse(jsonMatch[0]);
+
+        if (parsed.city && !appState.city) appState.city = parsed.city;
+        if (parsed.state && !appState.state) appState.state = parsed.state.toUpperCase().slice(0, 2);
+        if (parsed.zip && !appState.zip) appState.zip = String(parsed.zip).slice(0, 5);
+
+        const numericKeys = [
+          'population', 'popGrowth5Yr', 'jobGrowthYoY', 'unemploymentRate',
+          'medianIncome', 'incomeGrowthYoY', 'povertyRate', 'vacancyRate',
+          'renterShare', 'pipelineUnitsPct', 'effectiveTaxRate', 'inPlaceRent',
+          'marketRent', 'submarketCapRate', 'pricePerDoor', 'violentCrimeIdx',
+          'propertyCrimeIdx', 'schoolRating'
+        ];
+        let filledCount = 0;
+        numericKeys.forEach(k => {
+          const val = num(parsed[k]);
+          if (val !== null && val !== 0) {
+            appState.metrics[k] = val;
+            filledCount++;
+          }
+        });
+
+        if (Array.isArray(parsed.employers) && parsed.employers.length > 0) {
+          for (let i = 0; i < 5; i++) {
+            const emp = parsed.employers[i];
+            if (emp && emp.name) {
+              appState.employers[i] = {
+                name: emp.name || '',
+                sector: emp.sector || '',
+                employees: num(emp.employees) || '',
+                sharePct: num(emp.sharePct) || ''
+              };
+            }
+          }
+        }
+
+        const qEnc = encodeURIComponent(locationQuery);
+        if (!appState.sources.pop) appState.sources.pop = `https://data.census.gov/all?q=${qEnc}`;
+        if (!appState.sources.rents) appState.sources.rents = `https://www.huduser.gov/portal/datasets/fmr.html`;
+        if (!appState.sources.crime) appState.sources.crime = `https://spotcrime.com/`;
+
+        saveState();
+        refreshAll();
+        setLocationFeedback('success', `Pulled ${filledCount} live market, rent, cap rate, crime & Top-5 employer metrics for "${locationQuery}".`);
+        showToast(`Loaded ${filledCount} live market metrics for ${locationQuery}.`);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function autoResolveAndFetchLocation() {
+      const btn = document.getElementById('btn-autoPullLoc');
+      if (btn) { btn.disabled = true; btn.textContent = 'Pulling Data...'; }
+
+      try {
+        const rawZip = (appState.zip || '').trim();
+        const zipMatch = rawZip.match(/\b\d{5}\b/) || (appState.locationLabel || '').match(/\b\d{5}\b/);
+        const city = (appState.city || '').trim();
+        const st = (appState.state || '').trim().toUpperCase();
+        const addr = (appState.locationLabel || '').trim();
+        const fullQuery = [addr, city, st, rawZip].filter(Boolean).join(', ');
+
+        if (!fullQuery) {
+          setLocationFeedback('warn', 'Type a Property Address, City + State (e.g., Nashville, TN), or 5-Digit ZIP Code, then click Submit & Pull Data.');
+          return;
+        }
+
+        let censusSuccess = false;
+
+        // 1. Direct U.S. Census ZCTA pull if 5-digit ZIP is present
+        if (zipMatch) {
+          censusSuccess = await fetchCensusByZip(zipMatch[0], '', true);
+        }
+
+        // 2. Direct U.S. Census City/Place pull if City + State are present
+        if (!censusSuccess && city && st.length === 2) {
+          censusSuccess = await fetchCensusByCityState(city, st);
+        }
+
+        // 3. Zippopotam ZIP resolver fallback for City + State
+        if (!censusSuccess && city && st.length === 2) {
+          try {
+            const zRes = await fetch(`https://api.zippopotam.us/us/${encodeURIComponent(st.toLowerCase())}/${encodeURIComponent(city.toLowerCase())}`);
+            if (zRes.ok) {
+              const zData = await zRes.json();
+              const firstZip = zData?.places?.[0]?.['post code'];
+              if (firstZip && /^\d{5}$/.test(firstZip)) {
+                appState.zip = firstZip;
+                saveState();
+                censusSuccess = await fetchCensusByZip(firstZip, '', true);
+              }
+            }
+          } catch (e) {}
+        }
+
+        // 4. Live Google Search Grounded Pull (fills Jobs, Rents, Caps, Crime, Taxes & Top-5 Employers)
+        const hasGeminiKey = !!(localStorage.getItem(STUDIO_KEY_STORAGE) || '').trim();
+        if (hasGeminiKey) {
+          await fetchGroundedMarketResearch(fullQuery);
+        } else if (!censusSuccess) {
+          setLocationFeedback('warn', `Could not auto-match Census FIPS for "${fullQuery}". Enter a 5-digit ZIP Code (e.g., 37211) OR paste your free Gemini API key above to auto-pull any street address or city.`);
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Submit & Pull Data'; }
       }
     }
 
@@ -3810,6 +4083,7 @@
     // 20. INITIALIZATION
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      updateResearchEngineBadge();
       refreshAll();
       renderActiveSubTabs();
     });
