@@ -11,6 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='24' fill='%23ffffff'/%3E%3Cpath d='M60 12 L18 86 L32 86 L60 36 L88 86 L102 86 Z' fill='%2303354e'/%3E%3Cpath d='M28 86 Q60 72 92 86 Q60 81 28 86 Z' fill='%232c7a56'/%3E%3Cpolygon points='47,80 47,54 55,49 55,80' fill='%231b6082'/%3E%3Cpolygon points='55,80 55,43 63,38 63,80' fill='%234b98b8'/%3E%3Cpolygon points='63,80 63,38 69,43 69,80' fill='%2303354e'/%3E%3Cpolygon points='69,80 69,53 76,58 76,80' fill='%23155778'/%3E%3Ctext x='60' y='103' text-anchor='middle' font-family='Georgia,serif' font-weight='bold' font-size='13' fill='%2303354e'%3EAQUARIAN%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='24' fill='%23ffffff'/%3E%3Cpath d='M60 12 L18 86 L32 86 L60 36 L88 86 L102 86 Z' fill='%2303354e'/%3E%3Cpath d='M28 86 Q60 72 92 86 Q60 81 28 86 Z' fill='%232c7a56'/%3E%3Cpolygon points='47,80 47,54 55,49 55,80' fill='%231b6082'/%3E%3Cpolygon points='55,80 55,43 63,38 63,80' fill='%234b98b8'/%3E%3Cpolygon points='63,80 63,38 69,43 69,80' fill='%2303354e'/%3E%3Cpolygon points='69,80 69,53 76,58 76,80' fill='%23155778'/%3E%3Ctext x='60' y='103' text-anchor='middle' font-family='Georgia,serif' font-weight='bold' font-size='13' fill='%2303354e'%3EAQUARIAN%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -24,9 +25,11 @@
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     ::-webkit-scrollbar-track { background: transparent; }
     .print-only { display: none; }
+    @keyframes pulseGlow { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.45; } }
+    .video-pulse { animation: pulseGlow 2.4s infinite ease-in-out; }
     @media print {
       body { background: #ffffff !important; color: #0f172a !important; font-size: 11px; }
-      .no-print, header, nav, aside, button, .btn, #toastBox, #censusModal, #customServiceModal, #clearConfirmBar { display: none !important; }
+      .no-print, header, nav, aside, button, .btn, #toastBox, #censusModal, #customServiceModal, #trainingVideoModal, #clearConfirmBar { display: none !important; }
       .print-only { display: block !important; }
       .main-shell { display: block !important; max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
       .card-shadow { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
@@ -82,11 +85,14 @@
         </div>
         <div class="hidden sm:block border-l border-slate-700 pl-3.5">
           <h1 class="text-sm font-bold tracking-tight text-white">Multifamily Market Research &amp; Underwriting</h1>
-          <p class="text-[11px] text-slate-300">Conservative Institutional Due Diligence • Zero-Estimation Policy</p>
+          <p class="text-[11px] text-slate-300">Institutional Underwriting Training &amp; Due Diligence Platform</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openTrainingVideo('overview')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+          <span>▶ Training Video Tour</span>
+        </button>
         <button onclick="openCensusModal()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs cursor-pointer">
           <span>Fetch Census API</span>
         </button>
@@ -133,11 +139,11 @@
           <button onclick="setScope('City / Metro')" data-scope="City / Metro" class="scope-btn px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer">City / Metro</button>
           <button onclick="setScope('Property')" data-scope="Property" class="scope-btn px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer">Property</button>
         </div>
-
-        <input id="inp-locationLabel" type="text" placeholder="Property Address / Metro Name (used for PDF filename)..." oninput="updateLocation('locationLabel', this.value)" class="flex-1 min-w-[210px] border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        <input id="inp-city" type="text" placeholder="Target City / Submarket" oninput="updateLocation('city', this.value)" class="w-40 sm:w-44 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        <input id="inp-state" type="text" maxlength="2" placeholder="ST" oninput="updateLocation('state', this.value.toUpperCase())" class="w-14 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        <input id="inp-zip" type="text" maxlength="10" placeholder="ZIP Code" oninput="updateLocation('zip', this.value)" class="w-24 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input id="inp-locationLabel" type="text" placeholder="Property Address / Metro Name (used for PDF filename)..." onkeydown="handleLocationEnter(event)" oninput="updateLocation('locationLabel', this.value)" class="flex-1 min-w-[210px] border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input id="inp-city" type="text" placeholder="Target City / Submarket" onkeydown="handleLocationEnter(event)" oninput="updateLocation('city', this.value)" class="w-40 sm:w-44 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input id="inp-state" type="text" maxlength="2" placeholder="ST" onkeydown="handleLocationEnter(event)" oninput="updateLocation('state', this.value.toUpperCase())" class="w-14 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input id="inp-zip" type="text" maxlength="10" placeholder="ZIP Code" onkeydown="handleLocationEnter(event)" oninput="handleZipInput(this.value)" class="w-24 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button id="btn-autoPullLoc" onclick="autoResolveAndFetchLocation()" title="Auto-resolve City/Address to ZIP and pull live Census demographics" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer shadow-xs">Auto-Pull Data</button>
         <button onclick="clearLocationFields()" title="Clear Property Address, City, State & ZIP fields" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 text-slate-600 text-xs font-semibold transition cursor-pointer">Clear</button>
       </div>
 
@@ -193,21 +199,59 @@
           <span id="savedCountBadge" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px]">0</span>
         </button>
         <div class="col-span-2 sm:col-span-3 lg:col-span-1 pt-1.5 mt-1 border-t border-slate-100 space-y-1">
-          <button onclick="switchTab('standards')" id="tabBtn-standards" class="tab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-indigo-700 hover:bg-indigo-50 transition cursor-pointer">8. Standards &amp; Formulas</button>
-          <button onclick="switchTab('manual')" id="tabBtn-manual" class="tab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-bold border border-emerald-200 bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100 transition cursor-pointer">9. Training Manual &amp; SOP</button>
+          <button onclick="switchTab('standards')" id="tabBtn-standards" class="tab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50/70 text-indigo-900 hover:bg-indigo-100 transition cursor-pointer flex items-center justify-between gap-1">
+            <span>8. Benchmarks &amp; Rules</span>
+            <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-indigo-600 text-white">SOP</span>
+          </button>
+          <button onclick="switchTab('manual')" id="tabBtn-manual" class="tab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-bold border border-amber-200 bg-amber-50/80 text-amber-950 hover:bg-amber-100 transition cursor-pointer flex items-center justify-between gap-1">
+            <span>9. Video Training Academy</span>
+            <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-500 text-slate-950">▶ 9</span>
+          </button>
         </div>
       </nav>
 
-      <!-- Quick Section Jump & Expand Shortcuts (Desktop) -->
+      <!-- Section Training Videos Quick Launcher -->
       <div class="hidden lg:block pt-2 border-t border-slate-100 space-y-1">
-        <div class="px-2 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Expand Card Details</div>
-        <button onclick="jumpAndExpandCard('pop')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">01 • Population &amp; Top-5 Employers</button>
-        <button onclick="jumpAndExpandCard('income')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">02 • Income &amp; 3x Rent Rule</button>
-        <button onclick="jumpAndExpandCard('housing')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">03 • Housing, Supply &amp; Taxes</button>
-        <button onclick="jumpAndExpandCard('rents')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">04/06 • Rents &amp; Submarket Caps</button>
-        <button onclick="jumpAndExpandCard('crime')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">05 • Crime &amp; Night Audit</button>
-        <button onclick="switchTab('services')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">09 • Vendor Service Directory</button>
-        <button onclick="switchTab('debt')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">10 • Debt &amp; Stress-Test</button>
+        <div class="px-2 pb-1 flex items-center justify-between">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Section Training Videos</span>
+          <span class="text-[10px] font-bold text-amber-600">▶ Watch</span>
+        </div>
+        <button onclick="openTrainingVideo('pop')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-900 transition cursor-pointer flex items-center justify-between">
+          <span>01 • Population &amp; Employers</span>
+          <span class="text-amber-600 font-bold">▶</span>
+        </button>
+        <button onclick="openTrainingVideo('income')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-900 transition cursor-pointer flex items-center justify-between">
+          <span>02 • Income &amp; 3x Rent Rule</span>
+          <span class="text-amber-600 font-bold">▶</span>
+        </button>
+        <button onclick="openTrainingVideo('housing')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-900 transition cursor-pointer flex items-center justify-between">
+          <span>03 • Supply &amp; Tax Reset</span>
+          <span class="text-amber-600 font-bold">▶</span>
+        </button>
+        <button onclick="openTrainingVideo('rents')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-900 transition cursor-pointer flex items-center justify-between">
+          <span>04/06 • Rents &amp; Market Caps</span>
+          <span class="text-amber-600 font-bold">▶</span>
+        </button>
+        <button onclick="openTrainingVideo('crime')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-900 transition cursor-pointer flex items-center justify-between">
+          <span>05 • Crime &amp; Night Audit</span>
+          <span class="text-amber-600 font-bold">▶</span>
+        </button>
+        <button onclick="openTrainingVideo('physical')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-900 transition cursor-pointer flex items-center justify-between">
+          <span>07 • Physical &amp; Deal-Killers</span>
+          <span class="text-amber-600 font-bold">▶</span>
+        </button>
+        <button onclick="openTrainingVideo('underwriting')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-900 transition cursor-pointer flex items-center justify-between">
+          <span>08 • T12 &amp; NOI Underwriting</span>
+          <span class="text-amber-600 font-bold">▶</span>
+        </button>
+        <button onclick="openTrainingVideo('services')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-900 transition cursor-pointer flex items-center justify-between">
+          <span>09 • Local Vendor Quotes</span>
+          <span class="text-amber-600 font-bold">▶</span>
+        </button>
+        <button onclick="openTrainingVideo('debt')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-900 transition cursor-pointer flex items-center justify-between">
+          <span>10 • Debt &amp; DSCR Stress-Test</span>
+          <span class="text-amber-600 font-bold">▶</span>
+        </button>
       </div>
     </aside>
 
@@ -222,7 +266,7 @@
         <!-- TOP KPI STRIP -->
         <div id="kpiStrip" class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3"></div>
 
-        <!-- 6 RESEARCH PILLAR CARDS (INLINE EXPANDABLE) -->
+        <!-- 6 RESEARCH PILLAR CARDS (INLINE EXPANDABLE + SECTION TRAINING VIDEOS) -->
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-start">
 
           <!-- CARD 01: POPULATION & TOP-5 EMPLOYERS -->
@@ -233,7 +277,10 @@
                   <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">01 • Demographic &amp; Talent Base</span>
                   <h2 class="text-base font-extrabold text-slate-900 mt-0.5">Population &amp; Top-5 Employers</h2>
                 </div>
-                <button onclick="toggleCardExpand('pop')" id="expandBtn-pop" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold transition cursor-pointer shrink-0">Expand ▾</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="openTrainingVideo('pop')" title="Watch Training Video: Population & Top-5 Employers" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-extrabold transition cursor-pointer">▶ Video</button>
+                  <button onclick="toggleCardExpand('pop')" id="expandBtn-pop" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold transition cursor-pointer">Expand ▾</button>
+                </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
@@ -301,7 +348,10 @@
                   <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">02 • Tenant Purchasing Power</span>
                   <h2 class="text-base font-extrabold text-slate-900 mt-0.5">Income &amp; 3x Rent Rule</h2>
                 </div>
-                <button onclick="toggleCardExpand('income')" id="expandBtn-income" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold transition cursor-pointer shrink-0">Expand ▾</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="openTrainingVideo('income')" title="Watch Training Video: Income & 3x Rent Rule" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-extrabold transition cursor-pointer">▶ Video</button>
+                  <button onclick="toggleCardExpand('income')" id="expandBtn-income" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold transition cursor-pointer">Expand ▾</button>
+                </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
@@ -360,7 +410,10 @@
                   <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">03 • Supply, Tenure &amp; Tax Burden</span>
                   <h2 class="text-base font-extrabold text-slate-900 mt-0.5">Housing, Supply &amp; Taxes</h2>
                 </div>
-                <button onclick="toggleCardExpand('housing')" id="expandBtn-housing" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold transition cursor-pointer shrink-0">Expand ▾</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="openTrainingVideo('housing')" title="Watch Training Video: Housing Supply & Tax Reassessment" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-extrabold transition cursor-pointer">▶ Video</button>
+                  <button onclick="toggleCardExpand('housing')" id="expandBtn-housing" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold transition cursor-pointer">Expand ▾</button>
+                </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
@@ -419,7 +472,10 @@
                   <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">04 &amp; 06 • Rent Comps &amp; Valuation</span>
                   <h2 class="text-base font-extrabold text-slate-900 mt-0.5">Rents &amp; Submarket Caps</h2>
                 </div>
-                <button onclick="toggleCardExpand('rents')" id="expandBtn-rents" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold transition cursor-pointer shrink-0">Expand ▾</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="openTrainingVideo('rents')" title="Watch Training Video: Rent Comps & Submarket Cap Rates" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-extrabold transition cursor-pointer">▶ Video</button>
+                  <button onclick="toggleCardExpand('rents')" id="expandBtn-rents" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold transition cursor-pointer">Expand ▾</button>
+                </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
@@ -478,7 +534,10 @@
                   <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">05 • Safety, Retention &amp; Insurance</span>
                   <h2 class="text-base font-extrabold text-slate-900 mt-0.5">Crime &amp; Night Audit</h2>
                 </div>
-                <button onclick="toggleCardExpand('crime')" id="expandBtn-crime" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold transition cursor-pointer shrink-0">Expand ▾</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="openTrainingVideo('crime')" title="Watch Training Video: Crime Indices & Night Audit" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-extrabold transition cursor-pointer">▶ Video</button>
+                  <button onclick="toggleCardExpand('crime')" id="expandBtn-crime" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold transition cursor-pointer">Expand ▾</button>
+                </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
@@ -537,7 +596,10 @@
                   <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">08 &amp; 10 • Live Underwriting Rollup</span>
                   <h2 class="text-base font-extrabold text-slate-900 mt-0.5">Deal &amp; Debt Snapshot</h2>
                 </div>
-                <button onclick="switchTab('underwriting')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer shrink-0">Full T12 →</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="openTrainingVideo('underwriting')" title="Watch Training Video: T12 Underwriting & Returns" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-extrabold transition cursor-pointer">▶ Video</button>
+                  <button onclick="switchTab('underwriting')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer">Full T12 →</button>
+                </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
@@ -596,6 +658,7 @@
             <p class="text-xs text-slate-600 mt-0.5">Enter verified local quotes ($/yr) to auto-feed Contract Services, R&amp;M, and Turn Costs in Tab 4.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openTrainingVideo('services')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer">▶ Watch Section Training Video</button>
             <div class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-right">
               <div class="text-[10px] font-bold uppercase text-emerald-700">Total Verified Vendor Rollup</div>
               <div id="lbl-vendorRollupTotal" class="text-base font-black text-emerald-950">$0 / yr ($0/unit/mo)</div>
@@ -617,9 +680,12 @@
               <h2 class="text-lg font-extrabold text-slate-900">Physical Inspection &amp; Deal-Killer Checklist</h2>
               <p class="text-xs text-slate-600 mt-0.5">Checking any red flag alerts the right-hand Guardrail Monitor and adds CapEx reserve reminders.</p>
             </div>
-            <div class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-right">
-              <div class="text-[10px] font-bold uppercase text-amber-800">Estimated Upfront CapEx Reserve</div>
-              <div id="lbl-totalCapexReserve" class="text-base font-black text-amber-950">$0</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openTrainingVideo('physical')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer">▶ Watch Section Training Video</button>
+              <div class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-right">
+                <div class="text-[10px] font-bold uppercase text-amber-800">Estimated Upfront CapEx Reserve</div>
+                <div id="lbl-totalCapexReserve" class="text-base font-black text-amber-950">$0</div>
+              </div>
             </div>
           </div>
           <div id="physicalChecklistContainer" class="pt-4 space-y-4"></div>
@@ -663,14 +729,14 @@
       </div>
 
       <!-- =================================================================== -->
-      <!-- TAB 8: STANDARDS & FORMULAS REFERENCE                               -->
+      <!-- TAB 8: BENCHMARKS, RULES & UNDERWRITING IMPACT                      -->
       <!-- =================================================================== -->
       <div id="tab-standards" class="tab-panel hidden space-y-5">
         <div id="standardsContainer"></div>
       </div>
 
       <!-- =================================================================== -->
-      <!-- TAB 9: TRAINING MANUAL & SOP                                        -->
+      <!-- TAB 9: VIDEO TRAINING ACADEMY & SOP                                 -->
       <!-- =================================================================== -->
       <div id="tab-manual" class="tab-panel hidden space-y-5">
         <div id="manualContainer"></div>
@@ -697,6 +763,67 @@
       </div>
     </aside>
 
+  </div>
+
+  <!-- INTERACTIVE SECTION TRAINING VIDEO PLAYER MODAL -->
+  <div id="trainingVideoModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-slate-900 text-white rounded-2xl border border-slate-700 max-w-4xl w-full shadow-2xl overflow-hidden my-auto">
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 bg-[#03354e] border-b border-slate-700 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider">APG Training Video</span>
+          <h3 id="tvModalTitle" class="text-sm sm:text-base font-extrabold text-white">Section Training Module</h3>
+        </div>
+        <button onclick="closeTrainingVideo()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">Close ✕</button>
+      </div>
+
+      <!-- Simulated Video Stage / Custom Embed Stage -->
+      <div class="p-4 sm:p-5 space-y-4">
+        <div id="tvStageContainer" class="relative rounded-2xl overflow-hidden border border-slate-700 bg-gradient-to-br from-slate-950 via-[#03354e] to-slate-900 min-h-[270px] sm:min-h-[320px] flex flex-col justify-between p-5 sm:p-7">
+          <!-- Top Video Overlay Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div class="flex items-center gap-2">
+              <span id="tvChapterPill" class="px-2.5 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/50 text-indigo-200 font-bold">Chapter 1 of 3 • What It Is</span>
+              <span id="tvDurationBadge" class="text-slate-400 font-mono">02:45</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleVoiceNarration()" id="tvVoiceBtn" class="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold cursor-pointer">🔊 Voice Narration: ON</button>
+            </div>
+          </div>
+
+          <!-- Dynamic Visual Slide Canvas -->
+          <div id="tvVisualSlide" class="my-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center"></div>
+
+          <!-- Video Scrubber & Playback Controls -->
+          <div class="space-y-2 pt-3 border-t border-slate-700/80">
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden cursor-pointer" onclick="scrubTrainingVideo(event)">
+              <div id="tvProgressBar" class="h-full bg-amber-400 transition-all duration-300" style="width: 33%"></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button onclick="togglePlayTrainingVideo()" id="tvPlayPauseBtn" class="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black cursor-pointer">▶ Play Lesson</button>
+                <button onclick="setTvChapter(0)" id="tvChBtn-0" class="tv-ch-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white cursor-pointer">1. What It Is</button>
+                <button onclick="setTvChapter(1)" id="tvChBtn-1" class="tv-ch-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">2. Why It Matters</button>
+                <button onclick="setTvChapter(2)" id="tvChBtn-2" class="tv-ch-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">3. Underwriting Impact</button>
+              </div>
+              <div class="text-[11px] text-slate-400 font-semibold">Aquarian Property Group • Underwriting Academy</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Team Video Link Override (Loom / YouTube / Google Drive) -->
+        <div class="bg-slate-800/80 rounded-xl border border-slate-700 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 flex-1 min-w-[240px]">
+            <span class="text-slate-300 font-bold shrink-0">Optional Team Video URL:</span>
+            <input id="tvCustomUrlInput" type="url" placeholder="Paste Loom, YouTube, or Google Drive training video link for this section..." class="flex-1 bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="saveCustomVideoUrl()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer">Save Link</button>
+            <button onclick="openCustomVideoExternal()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold cursor-pointer">Open External ↗</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- CENSUS API MODAL -->
@@ -760,7 +887,423 @@
 
   <script>
     // =========================================================================
-    // 1. DEFAULT STATE & STORAGE
+    // 1. TRAINING VIDEO CURRICULUM DATABASE (ALL SECTIONS 01–10 + OVERVIEW)
+    // =========================================================================
+    const TRAINING_MODULES = {
+      overview: {
+        id: 'overview',
+        code: '00',
+        title: 'Platform Orientation: From Market Research to Conservative Underwriting',
+        duration: '03:15',
+        chapters: [
+          {
+            title: 'What It Is',
+            headline: 'An End-to-End Multifamily Due Diligence & Underwriting Engine',
+            narration: 'Welcome to the Aquarian Property Group Multifamily Research and Underwriting Platform. This tool eliminates guesswork by linking verified demographic, economic, crime, and vendor data directly to your Trailing-12 and Year-1 pro-forma underwriting.',
+            bullets: [
+              'Zero-Estimation Policy: No blank field is ever silently guessed.',
+              'Color-Coded Guardrails: Green (PASS), Amber (WATCH), and Red (FAIL).',
+              'Single-File Portability: Export property-named PDFs and .JSON backups straight to Google Drive.'
+            ],
+            formulaBox: 'Verified Market Data + Local Vendor Quotes + Reassessed Taxes = Conservative Year-1 NOI'
+          },
+          {
+            title: 'Why It Is Important',
+            headline: 'Preventing "Broker Pro-Forma Syndrome" Before Earnest Money Goes Hard',
+            narration: 'Brokers sell properties on optimistic pro-forma rents and stale tax bills. By verifying employer concentration, 3x rent affordability, and post-sale tax reassessment up front, you avoid overpaying for deals that cannot support debt.',
+            bullets: [
+              'Catches hidden tax jumps before you submit a Letter of Intent.',
+              'Flags company-town layoff risk when one employer exceeds 10% of jobs.',
+              'Surfaces physical deal-killers like aluminum wiring and polybutylene plumbing.'
+            ],
+            formulaBox: 'Avoided Overpayment = (Broker Inflated NOI − True Conservative NOI) ÷ Market Cap Rate'
+          },
+          {
+            title: 'How It Impacts Underwriting',
+            headline: 'Every Research Input Directly Governs NOI, Valuation & Debt Sizing',
+            narration: 'Every section in this platform feeds a specific line item in your financial model. Submarket vacancy sets your physical vacancy floor, median income caps your rent growth, and local vendor quotes lock in your operating expense ratio.',
+            bullets: [
+              'Demographics & Rents govern Top-Line Effective Gross Income (EGI).',
+              'Taxes, Crime & Vendor Quotes govern Operating Expenses (OpEx).',
+              'Submarket Cap Rates & DSCR govern Maximum Offer Price and Loan Proceeds.'
+            ],
+            formulaBox: 'Max Offer Price = Conservative Year-1 NOI ÷ Verified Submarket Cap Rate'
+          }
+        ]
+      },
+      pop: {
+        id: 'pop',
+        code: '01',
+        title: '01 • Population, Job Growth & Top-5 Employer Concentration',
+        duration: '02:50',
+        chapters: [
+          {
+            title: 'What It Is',
+            headline: 'Measuring Tenant Demand Depth & Economic Diversification',
+            narration: 'Section 01 evaluates total population, 5-year population growth, year-over-year job growth, unemployment, and the Top-5 largest local employers in the submarket.',
+            bullets: [
+              'Minimum Population Target: ≥ 100,000 for institutional liquidity.',
+              'Job Growth Target: ≥ 1.5% YoY with Unemployment ≤ 5.0%.',
+              'Employer Rule: No single employer > 10% of workforce; Top-5 combined ≤ 30%.'
+            ],
+            formulaBox: 'Single Employer Share % = (Employer Local Headcount ÷ Total Metro Labor Force) × 100'
+          },
+          {
+            title: 'Why It Is Important',
+            headline: 'Protecting Occupancy Against Single-Industry Layoffs',
+            narration: 'If a submarket relies heavily on one military base, university, or manufacturing plant, a single corporate downsizing can spike vacancy overnight from 5% to 20%.',
+            bullets: [
+              'Diversified healthcare, logistics, education, and tech bases stabilize rent collections.',
+              'Positive net migration creates organic household formation without relying on concessions.',
+              'Institutional lenders and exit buyers discount small or shrinking towns.'
+            ],
+            formulaBox: 'Concentration Risk Flag triggers automatically if Single > 10% OR Top-5 > 30%'
+          },
+          {
+            title: 'How It Impacts Underwriting',
+            headline: 'Controls Long-Term Vacancy, Rent Growth & Exit Cap Rate',
+            narration: 'In underwriting, strong population and job growth justify a 2.5% to 3.5% annual rent growth assumption and a tighter exit cap rate. If employer concentration fails, you must underwrite higher structural vacancy and a +50 bps wider exit cap rate.',
+            bullets: [
+              'PASS (≥100k pop, ≤10% single emp): Standard 5%–7% stabilized vacancy & 3% rent growth.',
+              'FAIL (<100k pop or >10% single emp): Increase vacancy floor to 8%–10% and widen Exit Cap +50 bps.',
+              'Example: Widening Exit Cap from 6.0% to 6.5% on $600k NOI lowers exit value by $769,000.'
+            ],
+            formulaBox: 'Exit Valuation = Stabilized Exit NOI ÷ (Entry Cap Rate + Exit Spread)'
+          }
+        ]
+      },
+      income: {
+        id: 'income',
+        code: '02',
+        title: '02 • Median Household Income & The 3x Gross Rent Rule',
+        duration: '02:35',
+        chapters: [
+          {
+            title: 'What It Is',
+            headline: 'Testing True Tenant Purchasing Power vs. Asking Rents',
+            narration: 'Section 02 compares Median Household Income, income growth, and poverty rates against your in-place and pro-forma market rents using the institutional 3x Rent-to-Income rule.',
+            bullets: [
+              'Minimum Median HH Income Floor: ≥ $55,000.',
+              'Poverty Rate Ceiling: ≤ 15.0% in the target ZCTA/submarket.',
+              '3x Rent Rule: Tenants must earn at least 3.0x monthly rent (33.3% max rent burden).'
+            ],
+            formulaBox: 'Max Supportable Monthly Rent = Median Household Income ÷ 36'
+          },
+          {
+            title: 'Why It Is Important',
+            headline: 'You Cannot Renovate Units Beyond What Local Wages Can Pay',
+            narration: 'A classic value-add mistake is spending $15,000 per unit to push rents to $1,650 when local household income is $48,000. Even if comps exist, your applicant pool will fail income screening.',
+            bullets: [
+              'Ensures renovations achieve actual lease-up velocity without heavy concessions.',
+              'Prevents chronic delinquency, bad debt write-offs, and eviction turnover.',
+              'Confirms real wage growth keeps pace with annual renewal increases.'
+            ],
+            formulaBox: 'Rent-to-Income Ratio % = ((Target Monthly Rent × 12) ÷ Median HH Income) × 100'
+          },
+          {
+            title: 'How It Impacts Underwriting',
+            headline: 'Caps Pro-Forma Market Rents & Sets Bad Debt Assumptions',
+            narration: 'Whenever pro-forma rent exceeds Income divided by 36, cap your underwritten post-renovation rent at the 3x threshold and increase Bad Debt from 1.0% to 2.5%–3.0% of Gross Potential Rent.',
+            bullets: [
+              'Example: $72,000 Median Income ÷ 36 = $2,000/mo maximum supportable rent.',
+              'If Rent-to-Income > 33.3% (FAIL): Cap pro-forma rent growth and add +1.5% Bad Debt.',
+              'Protects Year-1 Effective Gross Income (EGI) from unattainable rent projections.'
+            ],
+            formulaBox: 'Pro-Forma EGI = GPR × (1 − Physical Vacancy % − Bad Debt %) + Other Income'
+          }
+        ]
+      },
+      housing: {
+        id: 'housing',
+        code: '03',
+        title: '03 • Housing Supply, New Pipeline & Post-Sale Property Taxes',
+        duration: '03:05',
+        chapters: [
+          {
+            title: 'What It Is',
+            headline: 'Auditing Submarket Vacancy, Construction Pipeline & Tax Reassessment',
+            narration: 'Section 03 tracks submarket vacancy, renter-occupied share, new multifamily units under construction, and the local effective property tax rate upon a sale.',
+            bullets: [
+              'Submarket Vacancy Ceiling: < 20.0% (Preferred < 8.0%).',
+              'Renter Pool Target: ≥ 35% renter-occupied households.',
+              'Construction Pipeline Target: ≤ 5.0% of existing housing stock under construction.'
+            ],
+            formulaBox: 'Reassessed Year-1 Taxes = Purchase Price × Local Effective Tax Rate %'
+          },
+          {
+            title: 'Why It Is Important',
+            headline: 'Property Taxes Are the #1 Underwriting Trap in Multifamily Acquisitions',
+            narration: 'Sellers often hold properties assessed at a fraction of today’s purchase price. The moment you close, the county assessor resets the value to your purchase price—often doubling the tax bill.',
+            bullets: [
+              'A $50,000/yr surprise tax jump destroys $833,000 of property value at a 6% cap rate.',
+              'High construction pipelines (>5%) force Class A properties to offer 6–8 weeks free rent, pushing Class B/C rents down.',
+              'High renter share (≥35%) confirms deep, established apartment demand.'
+            ],
+            formulaBox: 'Value Loss from Unbudgeted Tax Jump = Annual Tax Increase ÷ Cap Rate'
+          },
+          {
+            title: 'How It Impacts Underwriting',
+            headline: 'Automatically Resets Year-1 Taxes & Adjusts Concession Allowances',
+            narration: 'In Tab 4, our underwriting engine automatically calculates Year-1 reassessed taxes using your Purchase Price multiplied by the Effective Tax Rate, and adds concession buffers when construction supply exceeds 5%.',
+            bullets: [
+              'Example: $10,000,000 Purchase × 1.40% Eff. Tax Rate = $140,000 Year-1 Taxes (even if Seller paid $75,000).',
+              'If Pipeline > 5.0%: Underwrite +2.0% Concessions on Year-1 Gross Potential Rent.',
+              'Always verify state-specific commercial assessment ratios (e.g., 40% in TN/GA vs. 100% in TX).'
+            ],
+            formulaBox: 'Tax Impact on NOI = −(Reassessed Year-1 Tax − Seller T12 Tax)'
+          }
+        ]
+      },
+      rents: {
+        id: 'rents',
+        code: '04',
+        title: '04 & 06 • Rent Comps, Loss-to-Lease & Verified Submarket Cap Rates',
+        duration: '02:55',
+        chapters: [
+          {
+            title: 'What It Is',
+            headline: 'Benchmarking In-Place Rents & Closed Comparable Sales Cap Rates',
+            narration: 'Sections 04 and 06 measure the spread between current in-place T12 rents and verified market comp rents, alongside closed multifamily sales cap rates and price per door.',
+            bullets: [
+              'Loss-to-Lease Spread: Difference between Market Comp Rent and Seller In-Place Rent.',
+              'Submarket Cap Rate Floor: ≥ 5.50% (verified from 3+ closed sales comps).',
+              'Expand Card 04 to log closed comps and auto-calculate the true market cap rate.'
+            ],
+            formulaBox: 'Loss-to-Lease % = ((Market Comp Rent − In-Place Rent) ÷ In-Place Rent) × 100'
+          },
+          {
+            title: 'Why It Is Important',
+            headline: 'Never Value a Deal Using Broker Cap Rates or Unverified Rent Projections',
+            narration: 'Brokers frequently advertise a 6.5% "pro-forma cap rate" that only exists if you raise rents 25% and cut expenses. Logging actual closed sales comps anchors your valuation to reality.',
+            bullets: [
+              'Separates true organic Loss-to-Lease from renovation-dependent rent premiums.',
+              'Prevents buying at a 4.75% going-in cap rate when debt costs 6.25% (negative leverage).',
+              'Establishes an objective basis-per-door comparison against replacement cost.'
+            ],
+            formulaBox: 'Positive Leverage Rule: Going-In / Year-1 Cap Rate > Debt Interest Rate'
+          },
+          {
+            title: 'How It Impacts Underwriting',
+            headline: 'Determines Year-1 GPR Upside & Maximum Supportable Purchase Price',
+            narration: 'In-place rent drives your Seller T12 baseline, while verified market comp rent drives your Year-1 stabilized GPR. Meanwhile, the average closed sales cap rate sets your valuation benchmark.',
+            bullets: [
+              'Example: $1,250 In-Place vs. $1,425 Market Comp = +$175/mo/unit ($2,100/yr/unit upside).',
+              'On 80 units, capturing $175/mo adds $168,000 in annual GPR ($2.8M value at a 6% cap).',
+              'If Submarket Cap < 5.50% (FAIL): Deal requires heavy value-add Yield-on-Cost ≥ 7.25%.'
+            ],
+            formulaBox: 'Implied Market Value = Stabilized NOI ÷ Average Closed Comp Cap Rate'
+          }
+        ]
+      },
+      crime: {
+        id: 'crime',
+        code: '05',
+        title: '05 • Crime Indices, School Ratings & Friday/Saturday Night Audits',
+        duration: '02:25',
+        chapters: [
+          {
+            title: 'What It Is',
+            headline: 'Evaluating Neighborhood Safety, School Quality & After-Hours Reality',
+            narration: 'Section 05 benchmarks violent and property crime indices against the US average of 100, logs assigned school ratings, and scores a physical Friday or Saturday night drive-through audit.',
+            bullets: [
+              'Violent Crime Target: ≤ 115 (where 100 = U.S. National Average).',
+              'Property Crime Target: ≤ 125 (100 = U.S. National Average).',
+              'Night Audit Protocol: Drive the property Fri/Sat between 9 PM and 11 PM.'
+            ],
+            formulaBox: 'Crime Index Benchmark: 100 = US Average | >145 = High Risk Insurance & Turnover'
+          },
+          {
+            title: 'Why It Is Important',
+            headline: 'High Crime Silently Destroys NOI Through Turnover, Insurance & Concessions',
+            narration: 'Properties look peaceful on a Tuesday morning broker tour. Driving the asset on a Friday night reveals true tenant demographics, lighting blind spots, and unauthorized loitering.',
+            bullets: [
+              'High-crime zip codes face 25%–40% higher commercial property & liability insurance.',
+              'Good families leave properties with poor safety, driving annual turnover above 60%.',
+              'Broken exterior lighting and open gates create immediate premises-liability exposure.'
+            ],
+            formulaBox: 'Turnover Cost Impact = Extra Turns/Yr × ($2,500 Make-Ready + 1 Mo Vacancy)'
+          },
+          {
+            title: 'How It Impacts Underwriting',
+            headline: 'Adds Security Patrol Budgets, Insurance Buffers & Turnover Reserves',
+            narration: 'Whenever Violent Crime exceeds 115 or your Night Audit scores below 3.5 out of 5, you must underwrite dedicated night patrol, cloud cameras, LED lighting CapEx, and higher turnover.',
+            bullets: [
+              'If Violent Crime > 120: Add $150–$300/unit/yr for courtesy patrol & camera monitoring.',
+              'Budget $15,000–$35,000 in Upfront CapEx for perimeter LEDs, fencing, and access gates.',
+              'Increase Insurance Pro-Forma adjustment from +15% to +25% over Seller T12.'
+            ],
+            formulaBox: 'Security OpEx Adjustment = Units × $200/yr + Upfront LED/Camera CapEx'
+          }
+        ]
+      },
+      physical: {
+        id: 'physical',
+        code: '07',
+        title: '07 • Physical Due Diligence & Structural Deal-Killers',
+        duration: '03:10',
+        chapters: [
+          {
+            title: 'What It Is',
+            headline: 'Screening Mechanical, Electrical, Plumbing (MEP) & Environmental Deal-Killers',
+            narration: 'Section 07 audits the eight most expensive physical hazards in multifamily acquisitions: aluminum wiring, polybutylene pipes, cast-iron sewers, Federal Pacific panels, foundation settlement, aging roofs, FEMA floodplains, and environmental contamination.',
+            bullets: [
+              'DEAL-KILLERS: Aluminum branch wiring, Polybutylene pipes, Federal Pacific/Zinsco panels.',
+              'HIGH RISK: Cast-iron drain lines, active foundation movement, Zone AE/VE floodplains.',
+              'Every flagged item adds an immediate Upfront CapEx Reserve estimate.'
+            ],
+            formulaBox: 'Total Project Basis = Purchase Price + Closing Costs + Upfront CapEx Reserve'
+          },
+          {
+            title: 'Why It Is Important',
+            headline: 'Uninsurable Systems Will Block Agency Debt at the Closing Table',
+            narration: 'Fannie Mae, Freddie Mac, and commercial insurers will flatly refuse to bind coverage on properties with Federal Pacific panels or un-remediated aluminum wiring—killing your loan days before closing.',
+            bullets: [
+              'Full PEX re-piping or electrical panel replacement costs $2,500–$4,500 per unit.',
+              'FEMA Zone AE flood insurance can add $400–$800/unit/yr in permanent OpEx.',
+              'Camera-scoping sewer lines during due diligence prevents six-figure slab excavations.'
+            ],
+            formulaBox: 'True Yield-on-Cost = Year-1 Pro-Forma NOI ÷ (Purchase Price + Closing + CapEx)'
+          },
+          {
+            title: 'How It Impacts Underwriting',
+            headline: 'Increases Total Equity Required & Lowers Effective Purchase Price',
+            narration: 'Any CapEx item checked in Tab 3 flows directly into Total Project Cost in Tab 4, reducing your Cash-on-Cash return and giving you documented justification for a dollar-for-dollar price reduction.',
+            bullets: [
+              'Example: Flagging Polybutylene pipes adds $220,000 to Upfront CapEx.',
+              'At 70% LTV on Purchase Price, 100% of un-financed CapEx comes out of Investor Equity.',
+              'Rule: Demand a purchase price credit equal to 100% of any Deal-Killer remediation.'
+            ],
+            formulaBox: 'Price Retrade Target = Verified Deal-Killer Remediation Cost × 1.10 (Contingency)'
+          }
+        ]
+      },
+      underwriting: {
+        id: 'underwriting',
+        code: '08',
+        title: '08 • T12 vs. Year-1 Pro-Forma Underwriting & NOI Calculation',
+        duration: '03:30',
+        chapters: [
+          {
+            title: 'What It Is',
+            headline: 'Normalizing Seller Trailing-12 Financials Into a Conservative Year-1 Pro-Forma',
+            narration: 'Section 08 compares the seller’s actual Trailing-12 operating statement line-by-line against Aquarian Property Group’s conservative Year-1 Pro-Forma budget.',
+            bullets: [
+              'Top Line: Gross Potential Rent minus Vacancy & Bad Debt plus Other Income = EGI.',
+              'Operating Expenses: Taxes, Insurance, Utilities, R&M/Turns, Contract Services, Payroll, Management (4.5%), and Replacement Reserves ($300/unit/yr).',
+              'Bottom Line: Effective Gross Income minus Total Operating Expenses = Net Operating Income (NOI).'
+            ],
+            formulaBox: 'NOI = EGI − (Taxes + Ins + Util + R&M + Contracts + Payroll + Mgmt + Reserves)'
+          },
+          {
+            title: 'Why It Is Important',
+            headline: 'Sellers Understate Expenses & Omit Replacement Reserves to Inflate NOI',
+            narration: 'Sellers routinely hide capital repairs below the line, self-manage without charging a management fee, and omit the $250–$350/unit replacement reserve that every lender requires.',
+            bullets: [
+              'Always include 4.5%–5.0% third-party management fee even if self-managing initially.',
+              'Always include $300/unit/yr below-the-line Replacement Reserves in NOI.',
+              'Never assume utility expenses drop unless a verified RUBS bill-back is implemented.'
+            ],
+            formulaBox: 'Operating Expense Ratio (OER) = Total Operating Expenses ÷ Effective Gross Income'
+          },
+          {
+            title: 'How It Impacts Underwriting',
+            headline: 'Drives Going-In Cap Rate, Year-1 Cap Rate, Yield-on-Cost & Cash-on-Cash',
+            narration: 'Your conservative Year-1 NOI is the single most important number in the entire deal. Dividing Year-1 NOI by Purchase Price gives your Year-1 Cap Rate, while dividing by Total Project Cost gives your Yield-on-Cost.',
+            bullets: [
+              'Going-In Cap Rate = Seller T12 NOI ÷ Purchase Price.',
+              'Year-1 Cap Rate = Aquarian Year-1 Pro-Forma NOI ÷ Purchase Price.',
+              'Cash-on-Cash Return = (Year-1 NOI − Annual Debt Service) ÷ Total Cash Equity Invested.'
+            ],
+            formulaBox: 'Cash-on-Cash % = ((Year-1 NOI − Annual Debt Service) ÷ Total Equity) × 100'
+          }
+        ]
+      },
+      services: {
+        id: 'services',
+        code: '09',
+        title: '09 • Local Vendor Cost Verification (18+ Operating Lines)',
+        duration: '02:20',
+        chapters: [
+          {
+            title: 'What It Is',
+            headline: 'Bottom-Up Expense Verification Across 18 Local Property Services',
+            narration: 'Section 09 is an 18-line local vendor quote directory covering landscaping, trash hauling, pest control, HVAC, plumbing, turns, security, fire safety, pool, elevator, and more.',
+            bullets: [
+              'Replaces generic "per-door rules of thumb" with real local vendor quotes.',
+              'Automatically calculates cost per unit per year and per unit per month.',
+              'Feeds directly into the Contract Services line of your Tab 4 T12 Underwriting model.'
+            ],
+            formulaBox: 'Vendor Per-Unit/Mo = Total Annual Vendor Quotes ÷ (Units × 12)'
+          },
+          {
+            title: 'Why It Is Important',
+            headline: 'Vendor Labor, Trash Hauling & Insurance Vary Dramatically by Metro',
+            narration: 'A property with mature oak trees, a swimming pool, an elevator, and city dumpster fees can easily cost $1,200/unit/yr more to operate than a simple garden-style walk-up.',
+            bullets: [
+              'Calling 2–3 local landscapers and trash haulers during due diligence takes 30 minutes and prevents $30k/yr budget misses.',
+              'Locks in assignable service contracts before closing.',
+              'Identifies immediate expense-reduction opportunities where the seller overpaid.'
+            ],
+            formulaBox: 'NOI Gain from Vendor Savings = Annual Contract Savings (100% flows to NOI)'
+          },
+          {
+            title: 'How It Impacts Underwriting',
+            headline: 'Auto-Populates Pro-Forma Contract Services & Stabilizes OER',
+            narration: 'As soon as you enter annual quotes in Tab 2, the total rolls up automatically into Tab 4’s Contract Services column, keeping your Operating Expense Ratio grounded in real local bids.',
+            bullets: [
+              'Example: $72,000/yr across 18 vendor lines on 80 units = $75/unit/month.',
+              'If Seller T12 showed only $40,000/yr, your model automatically catches the $32,000/yr shortfall.',
+              'Every $10,000 in verified vendor savings adds $166,667 in value at a 6.0% cap rate.'
+            ],
+            formulaBox: 'Pro-Forma Contract Services = Sum of All 18+ Verified Local Vendor Quotes'
+          }
+        ]
+      },
+      debt: {
+        id: 'debt',
+        code: '10',
+        title: '10 • Debt Sizing, DSCR & Downside Stress-Testing',
+        duration: '03:00',
+        chapters: [
+          {
+            title: 'What It Is',
+            headline: 'Sizing Senior Debt & Stress-Testing Cash Flow Against Rate & Vacancy Shocks',
+            narration: 'Section 10 models your loan-to-value (LTV), interest rate, amortization schedule, annual debt service, Debt Service Coverage Ratio (DSCR), and downside stress scenarios.',
+            bullets: [
+              'Aquarian Preferred DSCR Target: ≥ 1.60x (Green PASS).',
+              'Agency / Bank Minimum DSCR Floor: ≥ 1.25x (Amber WATCH between 1.25x and 1.59x).',
+              'Stress-Test defaults: +100 bps Interest Rate shock AND +5.0% Vacancy spike.'
+            ],
+            formulaBox: 'DSCR = Year-1 Pro-Forma NOI ÷ Annual Principal & Interest Debt Service'
+          },
+          {
+            title: 'Why It Is Important',
+            headline: 'Most Multifamily Deals Are DSCR-Constrained, Not LTV-Constrained',
+            narration: 'Even if a lender advertises 75% LTV, they will size your actual loan so that DSCR stays above 1.25x. If interest rates rise or vacancy spikes, thin DSCR deals quickly turn cash-flow negative.',
+            bullets: [
+              'A 1.60x DSCR means NOI can drop by 37.5% before the property misses a mortgage payment.',
+              'A 1.25x DSCR leaves only a 20% NOI cushion before breakeven.',
+              'Stress-testing prevents forced capital calls during lease-up or refinancing.'
+            ],
+            formulaBox: 'Breakeven Occupancy % = (Operating Expenses + Annual Debt Service) ÷ Gross Potential Rent'
+          },
+          {
+            title: 'How It Impacts Underwriting',
+            headline: 'Sets Maximum Loan Proceeds, Required Equity & Offer Price Ceiling',
+            narration: 'If your Year-1 DSCR drops below 1.25x—or if your stressed DSCR falls below 1.20x—you must either lower your LTV (bring more equity) or reduce your purchase price until debt service is safely covered.',
+            bullets: [
+              'Example: $600,000 NOI ÷ 1.60x Target DSCR = $375,000 max annual debt service.',
+              'At 6.25% interest / 30-yr amort, $375,000/yr supports a ~$5.07M loan.',
+              'If Stressed DSCR fails (<1.20x), reduce offer price until Base DSCR clears 1.50x–1.60x.'
+            ],
+            formulaBox: 'Max Supportable Annual Debt Service = Year-1 NOI ÷ Target DSCR (1.60x)'
+          }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. DEFAULT STATE & STORAGE
     // =========================================================================
     const STORAGE_KEY = 'apg_multifamily_research_v3';
 
@@ -867,6 +1410,7 @@
           nightAuditScore: ''
         },
         sources: { pop: '', income: '', housing: '', rents: '', crime: '' },
+        customVideoUrls: {},
         employers: [
           { name: '', sector: '', employees: '', sharePct: '' },
           { name: '', sector: '', employees: '', sharePct: '' },
@@ -949,6 +1493,7 @@
           ...parsed,
           metrics: { ...base.metrics, ...(parsed.metrics || {}) },
           sources: { ...base.sources, ...(parsed.sources || {}) },
+          customVideoUrls: { ...base.customVideoUrls, ...(parsed.customVideoUrls || {}) },
           physical: { ...base.physical, ...(parsed.physical || {}) },
           underwriting: { ...base.underwriting, ...(parsed.underwriting || {}) },
           debt: { ...base.debt, ...(parsed.debt || {}) },
@@ -970,7 +1515,177 @@
     }
 
     // =========================================================================
-    // 2. HELPERS & PROPERTY-NAMED FILE PREFIXES
+    // 3. INTERACTIVE TRAINING VIDEO PLAYER ENGINE
+    // =========================================================================
+    let activeTvModuleId = 'overview';
+    let activeTvChapter = 0;
+    let tvIsPlaying = false;
+    let tvVoiceEnabled = true;
+    let tvAutoAdvanceTimer = null;
+
+    function playStudioChime() {
+      try {
+        if (window.Tone && Tone.context.state !== 'running') Tone.start();
+        if (window.Tone) {
+          const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+          synth.volume.value = -16;
+          synth.triggerAttackRelease(['C5', 'E5', 'G5'], '16n');
+        }
+      } catch (e) {}
+    }
+
+    function openTrainingVideo(moduleId) {
+      activeTvModuleId = TRAINING_MODULES[moduleId] ? moduleId : 'overview';
+      activeTvChapter = 0;
+      tvIsPlaying = true;
+      document.getElementById('trainingVideoModal').classList.remove('hidden');
+      document.getElementById('tvCustomUrlInput').value = appState.customVideoUrls[activeTvModuleId] || '';
+      playStudioChime();
+      renderTrainingVideoStage(true);
+    }
+
+    function closeTrainingVideo() {
+      tvIsPlaying = false;
+      clearTimeout(tvAutoAdvanceTimer);
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.getElementById('trainingVideoModal').classList.add('hidden');
+    }
+
+    function setTvChapter(idx) {
+      activeTvChapter = idx;
+      renderTrainingVideoStage(tvIsPlaying);
+    }
+
+    function togglePlayTrainingVideo() {
+      tvIsPlaying = !tvIsPlaying;
+      if (tvIsPlaying) {
+        renderTrainingVideoStage(true);
+      } else {
+        clearTimeout(tvAutoAdvanceTimer);
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        updateTvControlsUi();
+      }
+    }
+
+    function toggleVoiceNarration() {
+      tvVoiceEnabled = !tvVoiceEnabled;
+      const btn = document.getElementById('tvVoiceBtn');
+      if (btn) {
+        btn.textContent = tvVoiceEnabled ? '🔊 Voice Narration: ON' : '🔇 Voice Narration: OFF';
+        btn.className = tvVoiceEnabled
+          ? 'px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold cursor-pointer';
+      }
+      if (!tvVoiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      else if (tvVoiceEnabled && tvIsPlaying) speakActiveChapter();
+    }
+
+    function scrubTrainingVideo(ev) {
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+      const ch = pct < 0.34 ? 0 : pct < 0.68 ? 1 : 2;
+      setTvChapter(ch);
+    }
+
+    function speakActiveChapter() {
+      clearTimeout(tvAutoAdvanceTimer);
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (!tvIsPlaying) return;
+
+      const mod = TRAINING_MODULES[activeTvModuleId];
+      const ch = mod.chapters[activeTvChapter];
+
+      if (tvVoiceEnabled && 'speechSynthesis' in window) {
+        const utter = new SpeechSynthesisUtterance(`${ch.title}. ${ch.headline}. ${ch.narration}`);
+        utter.rate = 1.02;
+        utter.onend = () => {
+          if (tvIsPlaying && activeTvChapter < 2) {
+            tvAutoAdvanceTimer = setTimeout(() => setTvChapter(activeTvChapter + 1), 900);
+          } else if (tvIsPlaying) {
+            tvIsPlaying = false;
+            updateTvControlsUi();
+          }
+        };
+        window.speechSynthesis.speak(utter);
+      } else {
+        tvAutoAdvanceTimer = setTimeout(() => {
+          if (tvIsPlaying && activeTvChapter < 2) setTvChapter(activeTvChapter + 1);
+          else {
+            tvIsPlaying = false;
+            updateTvControlsUi();
+          }
+        }, 7000);
+      }
+    }
+
+    function updateTvControlsUi() {
+      const playBtn = document.getElementById('tvPlayPauseBtn');
+      if (playBtn) playBtn.textContent = tvIsPlaying ? '⏸ Pause Lesson' : '▶ Play Lesson';
+      [0, 1, 2].forEach(i => {
+        const b = document.getElementById(`tvChBtn-${i}`);
+        if (!b) return;
+        if (i === activeTvChapter) {
+          b.className = 'tv-ch-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white cursor-pointer';
+        } else {
+          b.className = 'tv-ch-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer';
+        }
+      });
+    }
+
+    function renderTrainingVideoStage(autoSpeak = false) {
+      const mod = TRAINING_MODULES[activeTvModuleId];
+      const ch = mod.chapters[activeTvChapter];
+      document.getElementById('tvModalTitle').textContent = mod.title;
+      document.getElementById('tvChapterPill').textContent = `Chapter ${activeTvChapter + 1} of 3 • ${ch.title}`;
+      document.getElementById('tvDurationBadge').textContent = mod.duration;
+      document.getElementById('tvProgressBar').style.width = `${((activeTvChapter + 1) / 3) * 100}%`;
+
+      const badgeColor = activeTvChapter === 0 ? 'bg-sky-500/20 text-sky-300 border-sky-400/40'
+        : activeTvChapter === 1 ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+        : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40';
+
+      document.getElementById('tvVisualSlide').innerHTML = `
+        <div class="md:col-span-7 space-y-3">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border ${badgeColor} text-[11px] font-extrabold uppercase tracking-wider">
+            <span class="w-2 h-2 rounded-full bg-current video-pulse"></span>
+            <span>Part ${activeTvChapter + 1}: ${escapeHtml(ch.title)}</span>
+          </div>
+          <h4 class="text-lg sm:text-xl font-black text-white leading-snug">${escapeHtml(ch.headline)}</h4>
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${escapeHtml(ch.narration)}</p>
+        </div>
+        <div class="md:col-span-5 bg-slate-950/75 border border-slate-700 rounded-2xl p-4 space-y-3">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Key Underwriting Takeaways</div>
+          <ul class="space-y-2 text-xs text-slate-200">
+            ${ch.bullets.map(b => `<li class="flex items-start gap-2"><span class="text-emerald-400 font-black">✓</span><span>${escapeHtml(b)}</span></li>`).join('')}
+          </ul>
+          <div class="p-2.5 rounded-xl bg-indigo-950/90 border border-indigo-500/40 text-[11px] font-mono text-indigo-200">
+            ${escapeHtml(ch.formulaBox)}
+          </div>
+        </div>
+      `;
+
+      updateTvControlsUi();
+      if (autoSpeak) speakActiveChapter();
+    }
+
+    function saveCustomVideoUrl() {
+      const url = (document.getElementById('tvCustomUrlInput').value || '').trim();
+      appState.customVideoUrls[activeTvModuleId] = url;
+      saveState();
+      showToast(url ? 'Saved custom training video link for this section.' : 'Cleared custom video link.');
+    }
+
+    function openCustomVideoExternal() {
+      const url = (appState.customVideoUrls[activeTvModuleId] || document.getElementById('tvCustomUrlInput').value || '').trim();
+      if (!url) {
+        showToast('Paste a Loom, YouTube, or Google Drive link first.');
+        return;
+      }
+      window.open(url.startsWith('http') ? url : 'https://' + url, '_blank', 'noopener');
+    }
+
+    // =========================================================================
+    // 4. HELPERS & PROPERTY-NAMED FILE PREFIXES
     // =========================================================================
     function num(val) {
       if (val === '' || val === null || val === undefined) return null;
@@ -1011,7 +1726,7 @@
     }
 
     // =========================================================================
-    // 3. LOCATION, SCOPE & CLEAR CONTROLS
+    // 5. LOCATION, SCOPE & CLEAR CONTROLS
     // =========================================================================
     function setScope(scope) {
       appState.scope = scope;
@@ -1036,6 +1751,95 @@
       saveState();
     }
 
+    let _zipDebounce = null;
+    function handleZipInput(val) {
+      appState.zip = val;
+      saveState();
+      const cleanZip = (val || '').trim().slice(0, 5);
+      if (/^\d{5}$/.test(cleanZip)) {
+        clearTimeout(_zipDebounce);
+        _zipDebounce = setTimeout(() => {
+          fetchCensusByZip(cleanZip, '', true);
+        }, 450);
+      }
+    }
+
+    function handleLocationEnter(ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        autoResolveAndFetchLocation();
+      }
+    }
+
+    async function autoResolveAndFetchLocation() {
+      const btn = document.getElementById('btn-autoPullLoc');
+      const origText = btn ? btn.textContent : 'Auto-Pull Data';
+      if (btn) {
+        btn.textContent = 'Pulling...';
+        btn.disabled = true;
+      }
+
+      try {
+        let zip = (appState.zip || '').trim().slice(0, 5);
+
+        // 1. If no 5-digit ZIP yet, try resolving from City + State via Zippopotam.us
+        if (!/^\d{5}$/.test(zip) && appState.city && appState.state && appState.state.length === 2) {
+          const st = encodeURIComponent(appState.state.trim().toLowerCase());
+          const ct = encodeURIComponent(appState.city.trim().toLowerCase());
+          const zRes = await fetch(`https://api.zippopotam.us/us/${st}/${ct}`);
+          if (zRes.ok) {
+            const zData = await zRes.json();
+            if (zData && Array.isArray(zData.places) && zData.places.length > 0) {
+              zip = zData.places[0]['post code'];
+              appState.zip = zip;
+              saveState();
+              syncInputsFromState();
+            }
+          }
+        }
+
+        // 2. If still no 5-digit ZIP, try resolving from Street Address / Location Label via OpenStreetMap Nominatim
+        if (!/^\d{5}$/.test(zip)) {
+          const queryParts = [appState.locationLabel, appState.city, appState.state].filter(Boolean).join(', ');
+          if (queryParts) {
+            const nRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=us&limit=1&q=${encodeURIComponent(queryParts)}`);
+            if (nRes.ok) {
+              const nData = await nRes.json();
+              const addr = nData?.[0]?.address;
+              if (addr) {
+                if (addr.postcode) {
+                  zip = String(addr.postcode).slice(0, 5);
+                  appState.zip = zip;
+                }
+                if (!appState.city && (addr.city || addr.town || addr.village)) {
+                  appState.city = addr.city || addr.town || addr.village;
+                }
+                if (!appState.state && addr['ISO3166-2-lvl4']) {
+                  appState.state = addr['ISO3166-2-lvl4'].split('-')[1] || appState.state;
+                }
+                saveState();
+                syncInputsFromState();
+              }
+            }
+          }
+        }
+
+        if (!/^\d{5}$/.test(zip)) {
+          showToast('Enter a valid City + State (e.g., Nashville, TN) or a 5-digit ZIP Code to pull data.');
+          return;
+        }
+
+        await fetchCensusByZip(zip, '', true);
+      } catch (e) {
+        showToast('Could not auto-resolve location. Enter a 5-digit ZIP code or click "Census" to verify.');
+      } finally {
+        if (btn) {
+          btn.textContent = origText;
+          btn.disabled = false;
+        }
+      }
+    }
+
     function clearLocationFields() {
       appState.locationLabel = '';
       appState.city = '';
@@ -1057,9 +1861,11 @@
     function executeClearAllFields() {
       const preservedSaved = appState.savedComparisons || [];
       const preservedThresholds = appState.thresholds || getBlankState().thresholds;
+      const preservedVideos = appState.customVideoUrls || {};
       appState = getBlankState();
       appState.savedComparisons = preservedSaved;
       appState.thresholds = preservedThresholds;
+      appState.customVideoUrls = preservedVideos;
       saveState();
       cancelClearAllFields();
       refreshAll();
@@ -1101,7 +1907,7 @@
     }
 
     // =========================================================================
-    // 4. UNDERWRITING & DEBT CALCULATIONS
+    // 6. UNDERWRITING & DEBT CALCULATIONS
     // =========================================================================
     function getVendorRollupAnnual() {
       return appState.services.reduce((sum, s) => sum + (num(s.annualCost) || 0), 0);
@@ -1205,7 +2011,7 @@
     }
 
     // =========================================================================
-    // 5. THREE-STATE SCORECARD EVALUATION (PASS / WATCH / FAIL)
+    // 7. THREE-STATE SCORECARD EVALUATION (PASS / WATCH / FAIL)
     // =========================================================================
     function applyBoxStatus(boxId, badgeId, status, labelText) {
       const box = document.getElementById(boxId);
@@ -1531,7 +2337,7 @@
     }
 
     // =========================================================================
-    // 6. REFRESH & SYNC UI
+    // 8. REFRESH & SYNC UI
     // =========================================================================
     function syncInputsFromState() {
       refreshScopeButtons();
@@ -1553,7 +2359,6 @@
       const pEl = document.getElementById('inp-priceQuick');
       if (pEl && document.activeElement !== pEl) pEl.value = appState.underwriting.purchasePrice !== '' ? appState.underwriting.purchasePrice : '';
 
-      // Threshold labels
       const t = appState.thresholds;
       document.getElementById('lbl-minPop').textContent = fmtInt(t.minPop);
       document.getElementById('lbl-minJobGrowth').textContent = t.minJobGrowth;
@@ -1569,7 +2374,6 @@
       syncInputsFromState();
       evaluateRulesAndScorecard();
 
-      // Update Top-5 Employer compact summary
       const activeEmps = appState.employers.map(e => ({ ...e, sh: num(e.sharePct) || 0 })).filter(e => e.name || e.sh > 0);
       const totalEmpPct = activeEmps.reduce((s, e) => s + e.sh, 0);
       const empBox = document.getElementById('employerPreviewBox');
@@ -1588,10 +2392,8 @@
         empList.textContent = 'Click Expand ▾ to log Top 5 local employers (Max 10% single / 30% Top-5).';
       }
 
-      // Refresh any currently expanded inline card drawers
       renderExpandedCardsContent();
 
-      // Deal & Underwriting Snapshot
       const uw = computeUnderwriting();
       document.getElementById('lbl-quickPricePerDoor').textContent = `$/Door: ${uw.pricePerDoor ? fmtCurrency(uw.pricePerDoor) : '—'}`;
       document.getElementById('lbl-quickCapRates').textContent = `${uw.goingInCap !== null ? uw.goingInCap.toFixed(2) + '%' : '—'} / ${uw.yr1Cap !== null ? uw.yr1Cap.toFixed(2) + '%' : '—'}`;
@@ -1600,7 +2402,6 @@
       document.getElementById('lbl-quickCoc').textContent = uw.cocReturn !== null ? `${uw.cocReturn.toFixed(1)}%` : '—';
       document.getElementById('lbl-vendorRollupQuick').textContent = `${fmtCurrency(getVendorRollupAnnual())}/yr`;
 
-      // Top KPI Strip
       const m = appState.metrics;
       const kpis = [
         { label: 'Population', val: num(m.population) !== null ? fmtInt(num(m.population)) : '—' },
@@ -1621,7 +2422,7 @@
     }
 
     // =========================================================================
-    // 7. TAB NAVIGATION & INLINE EXPANDABLE CARD DRAWERS
+    // 9. TAB NAVIGATION & INLINE EXPANDABLE CARD DRAWERS
     // =========================================================================
     const expandedCards = {
       pop: false,
@@ -1680,13 +2481,6 @@
       }
     }
 
-    function jumpAndExpandCard(sec) {
-      switchTab('overview');
-      toggleCardExpand(sec, true);
-      const cardEl = document.getElementById(`card-${sec}`);
-      if (cardEl) cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
     function renderExpandedCardsContent() {
       Object.keys(expandedCards).forEach(sec => {
         if (expandedCards[sec]) renderSingleExpandedCard(sec);
@@ -1695,8 +2489,7 @@
 
     function renderSingleExpandedCard(sec) {
       const bodyEl = document.getElementById(`expandBody-${sec}`);
-      if (!bodyEl) return;
-      if (bodyEl.contains(document.activeElement)) return;
+      if (!bodyEl || bodyEl.contains(document.activeElement)) return;
 
       if (sec === 'pop') bodyEl.innerHTML = buildEmployerDetailHtml();
       else if (sec === 'income') bodyEl.innerHTML = buildIncomeDetailHtml();
@@ -1859,7 +2652,7 @@
     }
 
     // =========================================================================
-    // 8. TAB 2: LOCAL SERVICES & VENDOR DIRECTORY
+    // 10. TAB 2: LOCAL SERVICES & VENDOR DIRECTORY
     // =========================================================================
     function renderServicesDirectory() {
       const grid = document.getElementById('servicesGrid');
@@ -1919,7 +2712,7 @@
     }
 
     // =========================================================================
-    // 9. TAB 3: PHYSICAL AUDIT & DEAL-KILLERS
+    // 11. TAB 3: PHYSICAL AUDIT & DEAL-KILLERS
     // =========================================================================
     function renderPhysicalAuditTab() {
       const box = document.getElementById('physicalChecklistContainer');
@@ -1978,7 +2771,7 @@
     }
 
     // =========================================================================
-    // 10. TAB 4: T12 UNDERWRITING & RETURNS
+    // 12. TAB 4: T12 UNDERWRITING & RETURNS
     // =========================================================================
     function updateUwField(field, val) {
       appState.underwriting[field] = val === '' ? '' : parseFloat(val);
@@ -2001,16 +2794,17 @@
               <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">08 • Trailing-12 vs. Conservative Year-1 Pro-Forma</span>
               <h2 class="text-lg font-extrabold text-slate-900">Multifamily T12 &amp; Stabilized Underwriting Model</h2>
             </div>
-            <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openTrainingVideo('underwriting')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer">▶ Watch T12 Training Video</button>
+              <div class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-center">
                 <div class="text-[9px] font-bold uppercase text-slate-500">Going-In Cap</div>
                 <div class="text-sm font-black text-slate-900">${calc.goingInCap !== null ? calc.goingInCap.toFixed(2) + '%' : '—'}</div>
               </div>
-              <div class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200">
+              <div class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
                 <div class="text-[9px] font-bold uppercase text-indigo-700">Year-1 Cap</div>
                 <div class="text-sm font-black text-indigo-950">${calc.yr1Cap !== null ? calc.yr1Cap.toFixed(2) + '%' : '—'}</div>
               </div>
-              <div class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
                 <div class="text-[9px] font-bold uppercase text-emerald-700">Yield on Cost</div>
                 <div class="text-sm font-black text-emerald-950">${calc.yieldOnCost !== null ? calc.yieldOnCost.toFixed(2) + '%' : '—'}</div>
               </div>
@@ -2119,7 +2913,7 @@
     }
 
     // =========================================================================
-    // 11. TAB 5: DEBT SERVICING & STRESS-TEST
+    // 13. TAB 5: DEBT SERVICING & STRESS-TEST
     // =========================================================================
     function updateDebtField(field, val) {
       appState.debt[field] = val === '' ? 0 : parseFloat(val);
@@ -2134,7 +2928,6 @@
       const d = appState.debt;
       const calc = computeUnderwriting();
 
-      // Stress-tested DSCR (+rate shock & +vacancy shock)
       const shockedRate = ((num(d.interestRate) || 0) + (num(d.stressRateShockBps) || 0) / 100) / 100;
       const mRate = shockedRate / 12;
       const nPmt = (num(d.amortYears) || 30) * 12;
@@ -2148,9 +2941,12 @@
 
       box.innerHTML = `
         <div class="bg-white rounded-2xl border border-slate-200 p-5 card-shadow space-y-5">
-          <div class="border-b border-slate-200 pb-4">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">10 • Debt Sizing &amp; Downside Resilience</span>
-            <h2 class="text-lg font-extrabold text-slate-900">Debt Service Coverage (DSCR) &amp; Stress-Test Matrix</h2>
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">10 • Debt Sizing &amp; Downside Resilience</span>
+              <h2 class="text-lg font-extrabold text-slate-900">Debt Service Coverage (DSCR) &amp; Stress-Test Matrix</h2>
+            </div>
+            <button onclick="openTrainingVideo('debt')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer">▶ Watch Debt &amp; DSCR Training Video</button>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
@@ -2203,7 +2999,7 @@
     }
 
     // =========================================================================
-    // 12. TAB 6: ROD'S RESEARCH SITES (39 PORTALS)
+    // 14. TAB 6: ROD'S RESEARCH SITES (39 PORTALS)
     // =========================================================================
     function renderResearchPortalsDirectory() {
       const grid = document.getElementById('portalsDirectoryGrid');
@@ -2224,7 +3020,7 @@
     }
 
     // =========================================================================
-    // 13. TAB 7: CUSTOM BUY-BOX & SAVED DEALS
+    // 15. TAB 7: CUSTOM BUY-BOX & SAVED DEALS
     // =========================================================================
     function saveCurrentComparison() {
       const calc = computeUnderwriting();
@@ -2336,50 +3132,160 @@
     }
 
     // =========================================================================
-    // 14. TAB 8 & 9: STANDARDS & TRAINING MANUAL
+    // 16. TAB 8: BENCHMARKS, RULES & HOW THEY AFFECT UNDERWRITING
     // =========================================================================
     function renderStandardsReferencePage() {
       const box = document.getElementById('standardsContainer');
       if (!box) return;
+      const t = appState.thresholds;
+      const benchmarkRows = [
+        { pillar: '01 • Population Base', benchmark: `≥ ${fmtInt(t.minPop)} City/Metro Pop`, watch: `${fmtInt(t.minPop * 0.75)} – ${fmtInt(t.minPop - 1)}`, fail: `< ${fmtInt(t.minPop * 0.75)}`, rule: 'Requires deep renter pool and institutional buyer liquidity on exit.', impact: 'Sets baseline exit cap rate spread (+50 bps penalty if population is below floor) and stabilizes long-term occupancy.' },
+        { pillar: '01 • Single Employer Cap', benchmark: `≤ ${t.maxSingleEmp}% of Workforce`, watch: `${(t.maxSingleEmp * 0.75).toFixed(1)}% – ${t.maxSingleEmp}%`, fail: `> ${t.maxSingleEmp}%`, rule: 'No single company, base, or plant may dominate local employment.', impact: 'Protects against sudden 10%+ occupancy drops; failing requires underwriting higher structural vacancy (8%–10%).' },
+        { pillar: '01 • Top-5 Employers Combined', benchmark: `≤ ${t.maxTop5Emp}% of Workforce`, watch: `${(t.maxTop5Emp * 0.85).toFixed(1)}% – ${t.maxTop5Emp}%`, fail: `> ${t.maxTop5Emp}%`, rule: 'Top 5 employers combined must leave ≥ 70% diversified economic base.', impact: 'Governs rent growth stability and lender appetite for non-recourse agency financing.' },
+        { pillar: '02 • Median HH Income & 3x Rule', benchmark: `≥ ${fmtCurrency(t.minIncome)} & Rent ≤ Inc ÷ 36`, watch: 'Rent 30.1% – 33.3% of Inc', fail: 'Rent > 33.3% of Inc', rule: 'Tenants must earn at least 3.0x monthly rent in gross household income.', impact: 'Caps post-renovation market rent in Tab 4; exceeding 3x forces +1.5% Bad Debt write-off in EGI.' },
+        { pillar: '03 • Submarket Vacancy', benchmark: `< 10.0% Stabilized`, watch: `10.0% – ${(t.maxVacancy - 0.1).toFixed(1)}%`, fail: `≥ ${t.maxVacancy}%`, rule: 'Never underwrite below actual submarket physical vacancy.', impact: 'Directly reduces Effective Gross Income (EGI) on Line 2 of the T12/Pro-Forma model.' },
+        { pillar: '03 • New Supply Pipeline', benchmark: `≤ 5.0% of Existing Stock`, watch: '5.1% – 8.0%', fail: '> 8.0%', rule: 'Heavy Class A deliveries force lease-up concessions across submarket.', impact: 'Adds 1.5%–2.5% concession haircut to Year-1 GPR and delays value-add rent premiums by 6–12 months.' },
+        { pillar: '03 • Post-Sale Property Taxes', benchmark: 'Reassessed at Purchase Price', watch: '1.76% – 2.35% Eff. Rate', fail: '> 2.35% Eff. Rate', rule: 'Never rely on seller historical T12 taxes; reset to Purchase Price × Eff. Rate.', impact: 'Directly reduces Year-1 NOI; every $50k tax jump cuts value by $833k at a 6.0% cap rate.' },
+        { pillar: '04/06 • Closed Comp Cap Rate', benchmark: `≥ ${Number(t.minCap).toFixed(2)}% Verified`, watch: `${(t.minCap - 0.5).toFixed(2)}% – ${(t.minCap - 0.01).toFixed(2)}%`, fail: `< ${(t.minCap - 0.5).toFixed(2)}%`, rule: 'Valuation cap rate must come from 3+ closed comps, never broker pro-formas.', impact: 'Determines Maximum Supportable Purchase Price (Year-1 NOI ÷ Market Cap Rate) and positive debt leverage.' },
+        { pillar: '05 • Crime & Night Audit', benchmark: 'Violent ≤ 115; Night ≥ 3.5/5', watch: 'Violent 116–145', fail: 'Violent > 145 or Night < 2.5', rule: 'Mandatory Fri/Sat 9–11 PM drive-through + FBI/SpotCrime audit.', impact: 'Adds $150–$300/unit/yr security patrol OpEx, +10% insurance buffer, and LED/camera CapEx.' },
+        { pillar: '07 • Physical / MEP Deal-Killers', benchmark: '0 Unbudgeted Deal-Killers', watch: 'Aging Roof (<5 yrs)', fail: 'Aluminum Wire / PB Pipes / FPE', rule: 'Insurability & agency debt require full remediation reserves.', impact: 'Adds dollar-for-dollar Upfront CapEx to Total Project Cost, lowering Cash-on-Cash and justifying price retrades.' },
+        { pillar: '08 • Replacement Reserves & Mgmt', benchmark: '$300/unit/yr & 4.5% Mgmt Fee', watch: '$250/unit/yr', fail: '$0 Omitted', rule: 'All institutional underwriting includes reserves & third-party management.', impact: 'Prevents artificial NOI inflation; ensures true cash flow available for debt service and distributions.' },
+        { pillar: '10 • Year-1 & Stressed DSCR', benchmark: `≥ ${Number(t.minDscrPref).toFixed(2)}x Preferred`, watch: `${Number(t.minDscrFloor).toFixed(2)}x – ${(t.minDscrPref - 0.01).toFixed(2)}x`, fail: `< ${Number(t.minDscrFloor).toFixed(2)}x Lender Floor`, rule: 'Must hold ≥ 1.20x–1.25x even after +100 bps rate & +5% vacancy shock.', impact: 'Caps maximum loan proceeds (LTV) and dictates required investor equity or offer price reduction.' }
+      ];
+
       box.innerHTML = `
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 card-shadow space-y-4 text-xs">
-          <h2 class="text-lg font-extrabold text-slate-900">Underwriting Formulas &amp; Institutional Definitions</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-              <div class="font-extrabold text-slate-900">3x Gross Rent Qualification Rule</div>
-              <p class="text-slate-600">Max Supportable Monthly Rent = <code>Median Household Income ÷ 36</code>. Ensures local tenants spend ≤ 33.3% of gross income on rent.</p>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 card-shadow space-y-5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Aquarian Property Group • Underwriting Policy &amp; Standards</span>
+              <h2 class="text-lg font-extrabold text-slate-900">Benchmarks, Rules We Follow &amp; How They Affect Underwriting</h2>
+              <p class="text-xs text-slate-600 mt-0.5">Complete institutional rulebook governing Pass / Watch / Fail guardrails and T12 financial modeling.</p>
             </div>
-            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-              <div class="font-extrabold text-slate-900">Net Operating Income (NOI) &amp; Cap Rate</div>
-              <p class="text-slate-600"><code>NOI = Effective Gross Income − Total Operating Expenses (incl. Replacement Reserves)</code>. <code>Cap Rate = NOI ÷ Purchase Price</code>.</p>
+            <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-[#03354e] text-white font-bold cursor-pointer">Print Rulebook</button>
+          </div>
+
+          <!-- Core Rules Banner -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="p-3.5 rounded-xl bg-slate-900 text-white space-y-1">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Rule 1 • Anti-Estimation Mandate</div>
+              <div class="font-bold text-sm">Verify Every Number at the Source</div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">Never accept seller T12 taxes, unverified broker cap rates, or estimated vendor costs. Every metric requires a Census, tax roll, closed comp, or vendor quote citation.</p>
             </div>
-            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-              <div class="font-extrabold text-slate-900">Debt Service Coverage Ratio (DSCR)</div>
-              <p class="text-slate-600"><code>DSCR = Year-1 Pro-Forma NOI ÷ Annual Principal &amp; Interest Debt Service</code>. Lender floor = 1.25x; Aquarian preferred = 1.60x.</p>
+            <div class="p-3.5 rounded-xl bg-slate-900 text-white space-y-1">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Rule 2 • Positive Leverage &amp; DSCR</div>
+              <div class="font-bold text-sm">Cap Rate &gt; Debt Cost &amp; DSCR ≥ 1.60x</div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">Going-in or Year-1 Cap Rate must exceed the debt interest rate, and Year-1 DSCR must target ≥ 1.60x (never below 1.25x) so cash flow survives rate and vacancy shocks.</p>
             </div>
-            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-              <div class="font-extrabold text-slate-900">Post-Sale Property Tax Reassessment</div>
-              <p class="text-slate-600">Always underwrite Year-1 taxes at <code>Purchase Price × Local Effective Tax Rate %</code> rather than the seller's historical tax bill.</p>
+            <div class="p-3.5 rounded-xl bg-slate-900 text-white space-y-1">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-400">Rule 3 • Dollar-for-Dollar Retrades</div>
+              <div class="font-bold text-sm">Price Adjustments for Physical &amp; Tax Gaps</div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">Any Deal-Killer MEP defect (aluminum wiring, PB pipes) or unbudgeted tax reassessment reduces Purchase Price dollar-for-dollar or via NOI ÷ Cap Rate.</p>
+            </div>
+          </div>
+
+          <!-- Master Benchmark & Impact Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
+                  <th class="p-2.5 text-left font-extrabold">Metric / Pillar</th>
+                  <th class="p-2.5 text-left font-extrabold text-emerald-800">PASS Benchmark</th>
+                  <th class="p-2.5 text-left font-extrabold text-amber-800">WATCH Zone</th>
+                  <th class="p-2.5 text-left font-extrabold text-rose-800">FAIL Trigger</th>
+                  <th class="p-2.5 text-left font-extrabold">Rule &amp; How It Affects Underwriting</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${benchmarkRows.map(r => `
+                  <tr class="hover:bg-slate-50 align-top">
+                    <td class="p-2.5 font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(r.pillar)}</td>
+                    <td class="p-2.5 font-bold text-emerald-700 bg-emerald-50/40">${escapeHtml(r.benchmark)}</td>
+                    <td class="p-2.5 font-semibold text-amber-800 bg-amber-50/40">${escapeHtml(r.watch)}</td>
+                    <td class="p-2.5 font-bold text-rose-700 bg-rose-50/40">${escapeHtml(r.fail)}</td>
+                    <td class="p-2.5 text-slate-700 leading-snug">
+                      <div class="font-bold text-slate-900">${escapeHtml(r.rule)}</div>
+                      <div class="text-slate-600 mt-0.5">${escapeHtml(r.impact)}</div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Core Underwriting Formulas Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div class="font-extrabold text-slate-900">3x Gross Rent Cap</div>
+              <code class="text-[11px] text-indigo-700 block">Max Rent = Median Income ÷ 36</code>
+              <p class="text-[11px] text-slate-600">Ensures rent stays ≤ 33.3% of tenant gross income.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div class="font-extrabold text-slate-900">Net Operating Income</div>
+              <code class="text-[11px] text-indigo-700 block">NOI = EGI − OpEx − Reserves</code>
+              <p class="text-[11px] text-slate-600">Includes 4.5% mgmt fee &amp; $300/unit/yr reserves.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div class="font-extrabold text-slate-900">Debt Service Coverage</div>
+              <code class="text-[11px] text-indigo-700 block">DSCR = Year-1 NOI ÷ Annual P&amp;I</code>
+              <p class="text-[11px] text-slate-600">Pref ≥ 1.60x; Bank Floor ≥ 1.25x.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div class="font-extrabold text-slate-900">Offer Price Valuation</div>
+              <code class="text-[11px] text-indigo-700 block">Value = Year-1 NOI ÷ Comp Cap %</code>
+              <p class="text-[11px] text-slate-600">Anchored by closed submarket sales comps.</p>
             </div>
           </div>
         </div>
       `;
     }
 
+    // =========================================================================
+    // 17. TAB 9: VIDEO TRAINING ACADEMY & SOP
+    // =========================================================================
     function renderTrainingManualPage() {
       const box = document.getElementById('manualContainer');
       if (!box) return;
+      const modulesList = Object.values(TRAINING_MODULES);
+
       box.innerHTML = `
         <div class="bg-white rounded-2xl border border-slate-200 p-5 card-shadow space-y-5 text-xs leading-relaxed">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
             <div>
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Aquarian Property Group SOP</span>
-              <h2 class="text-lg font-extrabold text-slate-900">Platform Training Manual &amp; Underwriting Playbook</h2>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Aquarian Property Group • Underwriting Training Academy</span>
+              <h2 class="text-lg font-extrabold text-slate-900">Section-by-Section Training Videos &amp; Underwriting SOP</h2>
+              <p class="text-xs text-slate-600 mt-0.5">Click any video module below to watch an interactive narrated breakdown of What It Is, Why It Matters, and How It Impacts Underwriting.</p>
             </div>
-            <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-[#03354e] text-white font-bold cursor-pointer">Print Training Manual</button>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openTrainingVideo('overview')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold cursor-pointer">▶ Start Full Video Course</button>
+              <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-[#03354e] text-white font-bold cursor-pointer">Print Manual</button>
+            </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Video Curriculum Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${modulesList.map(mod => {
+              const hasCustom = !!(appState.customVideoUrls && appState.customVideoUrls[mod.id]);
+              return `
+                <div class="p-4 rounded-2xl border border-slate-200 hover:border-amber-400 bg-slate-50/70 flex flex-col justify-between gap-3 transition-all">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="px-2 py-0.5 rounded bg-[#03354e] text-white text-[10px] font-extrabold">Module ${escapeHtml(mod.code)}</span>
+                      <span class="text-[11px] font-mono text-slate-500">${escapeHtml(mod.duration)}</span>
+                    </div>
+                    <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(mod.title)}</h3>
+                    <p class="text-[11px] text-slate-600 line-clamp-2">${escapeHtml(mod.chapters[0].narration)}</p>
+                  </div>
+                  <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+                    <button onclick="openTrainingVideo('${mod.id}')" class="flex-1 py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition cursor-pointer">▶ Watch Training Video</button>
+                    ${hasCustom ? `<button onclick="openTrainingVideo('${mod.id}')" title="Custom team video attached" class="px-2.5 py-2 rounded-xl bg-indigo-100 text-indigo-800 font-bold text-[10px] cursor-pointer">Team Link ✓</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- 3-Color Guardrail Legend & 6-Step Workflow -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
             <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200">
               <div class="font-extrabold text-emerald-900 text-sm">1. Green (PASS)</div>
               <p class="text-slate-700 mt-1">Metric clears Aquarian Property Group's buy-box standard. Safe to underwrite at standard market assumptions.</p>
@@ -2393,24 +3299,12 @@
               <p class="text-slate-700 mt-1">Breaches buy-box floor/ceiling or triggers a physical deal-killer. Requires a purchase price reduction, seller credit, or pass.</p>
             </div>
           </div>
-
-          <div class="space-y-2">
-            <h3 class="text-sm font-extrabold text-slate-900">6-Step Deal Evaluation Workflow</h3>
-            <ol class="list-decimal pl-5 space-y-1.5 text-slate-700">
-              <li><strong>Enter Property Address &amp; Scope:</strong> Fill in the top address bar so all PDF and .JSON exports auto-name cleanly for Google Drive.</li>
-              <li><strong>Pull Census Data &amp; Expand Card 01 (Top-5 Employers):</strong> Click <em>Fetch Census API</em>, then click <em>Expand ▾</em> on Card 01 to verify no single employer exceeds 10% and Top-5 combined stay ≤ 30%.</li>
-              <li><strong>Verify Rents, 3x Rule &amp; Closed Sales Comps (Cards 02–04):</strong> Confirm median income supports 3x monthly rent and log 3+ closed sales comps inside Card 04's expandable drawer.</li>
-              <li><strong>Obtain Local Vendor Quotes &amp; Physical Audit (Tabs 2 &amp; 3):</strong> Populate local vendor quotes and flag any aluminum wiring, poly pipes, or roof CapEx items.</li>
-              <li><strong>Underwrite Reassessed Taxes &amp; DSCR Stress-Test (Tabs 4 &amp; 5):</strong> Confirm Year-1 DSCR holds above 1.25x even after +100 bps rate shock and +5% vacancy stress.</li>
-              <li><strong>Save PDF + .JSON Backup to Google Drive:</strong> Click <em>Print / Save PDF</em> and <em>Backup .JSON</em> to archive both files into your deal folder.</li>
-            </ol>
-          </div>
         </div>
       `;
     }
 
     // =========================================================================
-    // 15. LIVE CENSUS API FETCH
+    // 18. LIVE CENSUS API FETCH
     // =========================================================================
     function openCensusModal() {
       document.getElementById('modalZipInput').value = appState.zip || '';
@@ -2431,6 +3325,15 @@
         return;
       }
       statusEl.textContent = 'Querying U.S. Census Bureau ACS 5-Year API...';
+      const ok = await fetchCensusByZip(zip, key, false);
+      if (ok) {
+        closeCensusModal();
+      } else {
+        statusEl.textContent = 'Could not reach Census API directly from browser. Use the "Census" button in the top bar to open data.census.gov.';
+      }
+    }
+
+    async function fetchCensusByZip(zip, key = '', silentFail = false) {
       try {
         const keyParam = key ? `&key=${encodeURIComponent(key)}` : '';
         const url = `https://api.census.gov/data/2022/acs/acs5?get=NAME,B01003_001E,B19013_001E,B17001_002E,B17001_001E,B25002_001E,B25002_003E,B25003_001E,B25003_003E&for=zip%20code%20tabulation%20area:${zip}${keyParam}`;
@@ -2459,15 +3362,18 @@
         appState.sources.housing = `https://data.census.gov/all?q=${zip}`;
         saveState();
         refreshAll();
-        closeCensusModal();
         showToast(`Loaded verified Census ACS data for ZIP ${zip}.`);
+        return true;
       } catch (err) {
-        statusEl.textContent = 'Could not reach Census API directly from browser. Use the "Census" button in the top bar to open data.census.gov.';
+        if (!silentFail) {
+          showToast('Could not reach Census API directly. Use the "Census" button to open data.census.gov.');
+        }
+        return false;
       }
     }
 
     // =========================================================================
-    // 16. EXPORTS (PDF FILENAME, .JSON BACKUP/RESTORE, .CSV)
+    // 19. EXPORTS (PDF FILENAME, .JSON BACKUP/RESTORE, .CSV)
     // =========================================================================
     function exportWorkspaceJson() {
       const filename = `${getPropertyFilePrefix()}.json`;
@@ -2546,7 +3452,7 @@
     }
 
     // =========================================================================
-    // 17. INITIALIZATION
+    // 20. INITIALIZATION
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       refreshAll();
