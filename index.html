@@ -228,6 +228,20 @@
           <button onclick="saveCurrentDeal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition">
             <span>+ Save</span>
           </button>
+
+          <!-- Clear All Fields Button -->
+          <button onclick="promptClearAllFields()" id="clearAllBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 border border-rose-500/40 text-rose-200 hover:text-white text-xs font-semibold transition" title="Clear all inputs, citations, employers, and submarket entries">
+            <span>Clear All</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Non-Blocking Inline Clear Confirmation Bar -->
+      <div id="clearConfirmBar" class="hidden mt-2.5 p-2.5 rounded-xl bg-rose-950/90 border border-rose-500/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="text-rose-100 font-medium">Clear all active inputs, Top-5 employers, submarket cap rate comps, vendor quotes, and source links? (Your Saved Deals list will stay intact.)</span>
+        <div class="flex items-center gap-2">
+          <button onclick="cancelClearAllFields()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition">Cancel</button>
+          <button onclick="executeClearAllFields()" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold transition">Yes, Clear Everything</button>
         </div>
       </div>
     </div>
@@ -3189,6 +3203,24 @@
     // =========================================================================
     // 9. PRINT REPORT & VERIFIED CITATION BIBLIOGRAPHY BUILDER
     // =========================================================================
+    function buildPropertyFileSlug(includeBrandPrefix = true) {
+      const addr = (document.getElementById('propAddress')?.value || '').trim();
+      const city = (document.getElementById('cityInput')?.value || '').trim();
+      const state = (document.getElementById('stateInput')?.value || '').trim();
+      const zip = (document.getElementById('zipInput')?.value || '').trim();
+
+      const rawParts = [addr, city, state, zip].filter(Boolean);
+      const cleanName = (rawParts.join('_') || 'Target_Market')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 75);
+
+      const dateStr = new Date().toISOString().slice(0, 10);
+      return includeBrandPrefix
+        ? `Aquarian_Property_Group_-_${cleanName}_${dateStr}`
+        : `${cleanName}_${dateStr}`;
+    }
+
     function printReport(mode) {
       const titleEl = document.getElementById('printDocTitle');
       const subEl = document.getElementById('printDocSubtitle');
@@ -3200,11 +3232,14 @@
       dateEl.textContent = `Generated: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}`;
       scoreEl.textContent = document.getElementById('fitScoreBadge').textContent;
 
+      let sectionSuffix = '';
       if (mode === 'section' && activeDeepDiveSection) {
         const meta = DEEP_DIVE_SECTIONS.find(s => s.id === activeDeepDiveSection);
         titleEl.textContent = `${meta ? meta.num + '. ' + meta.title : 'Section Analysis'} — ${locName}`;
+        sectionSuffix = `_${(meta ? meta.id : 'section').toUpperCase()}`;
       } else if (mode === 'standards') {
         titleEl.textContent = 'Master Underwriting Standards, Formulas & Benchmarks';
+        sectionSuffix = '_Standards_Reference';
       } else {
         titleEl.textContent = `Market Research & Underwriting Summary — ${locName}`;
       }
@@ -3238,7 +3273,19 @@
         </div>
       `).join('');
 
+      // Set document.title temporarily so "Save as PDF" pre-fills the property address filename
+      const originalDocTitle = document.title;
+      const pdfSuggestedFilename = `${buildPropertyFileSlug(true)}${sectionSuffix}`;
+      document.title = pdfSuggestedFilename;
+
+      const restoreTitle = () => {
+        document.title = originalDocTitle;
+        window.removeEventListener('afterprint', restoreTitle);
+      };
+      window.addEventListener('afterprint', restoreTitle);
+
       window.print();
+      setTimeout(restoreTitle, 1500);
     }
 
     // =========================================================================
@@ -3788,10 +3835,81 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `multifamily_research_comparison_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `${buildPropertyFileSlug(true)}_Comparison.csv`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Exported CSV comparison sheet');
+    }
+
+    function promptClearAllFields() {
+      const bar = document.getElementById('clearConfirmBar');
+      if (bar) bar.classList.remove('hidden');
+    }
+
+    function cancelClearAllFields() {
+      const bar = document.getElementById('clearConfirmBar');
+      if (bar) bar.classList.add('hidden');
+    }
+
+    function executeClearAllFields() {
+      cancelClearAllFields();
+
+      // 1. Clear all text, number, and textarea inputs across the workspace
+      WORKSPACE_FORM_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.tagName === 'SELECT') {
+          el.selectedIndex = 0;
+        } else {
+          el.value = '';
+        }
+      });
+
+      // 2. Uncheck infrastructure & hazard checkboxes
+      ['infraHighway', 'infraAirport', 'infraRetail', 'infraGrocery', 'infraTransit', 'infraSchools', ...HAZARD_ITEMS.map(h => h.id)].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.checked = false;
+      });
+
+      // 3. Clear Top-5 Employers, Submarket Comps, Citations, and Local Vendor Quotes
+      deepData.totalEmployedLaborForce = 0;
+      deepData.top5Employers = [
+        { name: '', employees: 0, talentTier: '' },
+        { name: '', employees: 0, talentTier: '' },
+        { name: '', employees: 0, talentTier: '' },
+        { name: '', employees: 0, talentTier: '' },
+        { name: '', employees: 0, talentTier: '' }
+      ];
+      deepData.workforceMix = {
+        stemEngPct: 0,
+        healthcarePct: 0,
+        mgmtFinancePct: 0,
+        tradesLogisticsPct: 0,
+        serviceSupportPct: 0,
+        bachelorsPlusPct: 0
+      };
+
+      const today = new Date().toISOString().slice(0, 10);
+      Object.keys(sectionCitations).forEach(k => {
+        sectionCitations[k] = { title: '', url: '', date: today };
+      });
+
+      submarketProfiles = [];
+      empiricalComps = [];
+      vendorServices.forEach(s => {
+        s.localQuote = null;
+      });
+      debtConfig.worstCaseMonthlyNoi = 0;
+
+      const presetSel = document.getElementById('presetSelect');
+      if (presetSel) presetSel.value = 'blank';
+
+      updateLocationLinks();
+      renderAllCitationBars();
+      renderVendorDirectory();
+      recalculateAll();
+      if (activeDeepDiveSection) renderDeepDiveContent(activeDeepDiveSection);
+      showToast('All fields, citations, and comps cleared');
     }
 
     function showToast(msg) {
@@ -3857,10 +3975,10 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `aquarian_research_${slug}_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `${buildPropertyFileSlug(true)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Downloaded portable .JSON workspace backup');
+      showToast(`Saved ${buildPropertyFileSlug(true)}.json`);
     }
 
     function triggerImportWorkspaceJson() {
