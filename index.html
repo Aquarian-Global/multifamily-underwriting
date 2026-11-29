@@ -1761,66 +1761,6 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys using
       }
     }
 
-    async function autoResolveAndFetchLocation() {
-      const rawZip = (appState.zip || '').trim();
-      const zipMatch = rawZip.match(/\b\d{5}\b/) || (appState.locationLabel || '').match(/\b\d{5}\b/);
-      if (zipMatch) {
-        await fetchCensusByZip(zipMatch[0], '', false);
-        return;
-      }
-
-      const city = (appState.city || '').trim();
-      const st = (appState.state || '').trim().toUpperCase();
-      const addr = (appState.locationLabel || '').trim();
-
-      if (!city && !addr) {
-        setLocationFeedback('warn', 'Enter a 5-digit ZIP Code, or enter a Property Address / City + State and click Submit & Pull Data.');
-        return;
-      }
-
-      setLocationFeedback('loading', `Resolving ZIP code for "${[addr, city, st].filter(Boolean).join(', ')}"...`);
-
-      // Try Zippopotam city/state lookup first if city & 2-letter state provided
-      if (city && st.length === 2) {
-        try {
-          const zRes = await fetch(`https://api.zippopotam.us/us/${encodeURIComponent(st.toLowerCase())}/${encodeURIComponent(city.toLowerCase())}`);
-          if (zRes.ok) {
-            const zData = await zRes.json();
-            const firstZip = zData?.places?.[0]?.['post code'];
-            if (firstZip && /^\d{5}$/.test(firstZip)) {
-              appState.zip = firstZip;
-              saveState();
-              const inpZip = document.getElementById('inp-zip');
-              if (inpZip) inpZip.value = firstZip;
-              await fetchCensusByZip(firstZip, '', false);
-              return;
-            }
-          }
-        } catch (e) {}
-      }
-
-      // Fallback: OpenStreetMap Nominatim lookup for street address or city
-      try {
-        const query = encodeURIComponent([addr, city, st, 'USA'].filter(Boolean).join(', '));
-        const nRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&q=${query}`);
-        if (nRes.ok) {
-          const nData = await nRes.json();
-          const post = nData?.[0]?.address?.postcode;
-          const foundZip = post ? post.match(/\d{5}/)?.[0] : null;
-          if (foundZip) {
-            appState.zip = foundZip;
-            if (!appState.city && nData[0].address.city) appState.city = nData[0].address.city;
-            saveState();
-            refreshAll();
-            await fetchCensusByZip(foundZip, '', false);
-            return;
-          }
-        }
-      } catch (e) {}
-
-      setLocationFeedback('warn', 'Could not auto-match a 5-digit ZIP from that address. Type a 5-digit ZIP Code in the ZIP box and click Submit & Pull Data.');
-    }
-
     function clearLocationFields() {
       appState.locationLabel = '';
       appState.city = '';
@@ -3837,70 +3777,6 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys using
 
     // =========================================================================
     // 18. LIVE CENSUS API FETCH (2023 ACS + 2018 ACS 5-YR GROWTH AUTO-CALC)
-    // =========================================================================
-    function renderTrainingManualPage() {
-      const box = document.getElementById('manualContainer');
-      if (!box) return;
-      const modulesList = Object.values(TRAINING_MODULES);
-
-      box.innerHTML = `
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 card-shadow space-y-5 text-xs leading-relaxed">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-            <div>
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Aquarian Property Group • Underwriting Training Academy</span>
-              <h2 class="text-lg font-extrabold text-slate-900">Section-by-Section Training Videos &amp; Underwriting SOP</h2>
-              <p class="text-xs text-slate-600 mt-0.5">Click any video module below to watch an interactive narrated breakdown of What It Is, Why It Matters, and How It Impacts Underwriting.</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="openTrainingVideo('overview')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold cursor-pointer">▶ Start Full Video Course</button>
-              <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-[#03354e] text-white font-bold cursor-pointer">Print Manual</button>
-            </div>
-          </div>
-
-          <!-- Video Curriculum Grid -->
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            ${modulesList.map(mod => {
-              const hasCustom = !!(appState.customVideoUrls && appState.customVideoUrls[mod.id]);
-              return `
-                <div class="p-4 rounded-2xl border border-slate-200 hover:border-amber-400 bg-slate-50/70 flex flex-col justify-between gap-3 transition-all">
-                  <div class="space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="px-2 py-0.5 rounded bg-[#03354e] text-white text-[10px] font-extrabold">Module ${escapeHtml(mod.code)}</span>
-                      <span class="text-[11px] font-mono text-slate-500">${escapeHtml(mod.duration)}</span>
-                    </div>
-                    <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(mod.title)}</h3>
-                    <p class="text-[11px] text-slate-600 line-clamp-2">${escapeHtml(mod.chapters[0].narration)}</p>
-                  </div>
-                  <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-                    <button onclick="openTrainingVideo('${mod.id}')" class="flex-1 py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition cursor-pointer">▶ Watch Training Video</button>
-                    ${hasCustom ? `<button onclick="openTrainingVideo('${mod.id}')" title="Custom team video attached" class="px-2.5 py-2 rounded-xl bg-indigo-100 text-indigo-800 font-bold text-[10px] cursor-pointer">Team Link ✓</button>` : ''}
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-
-          <!-- 3-Color Guardrail Legend & 6-Step Workflow -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-            <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200">
-              <div class="font-extrabold text-emerald-900 text-sm">1. Green (PASS)</div>
-              <p class="text-slate-700 mt-1">Metric clears Aquarian Property Group's buy-box standard. Safe to underwrite at standard market assumptions.</p>
-            </div>
-            <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200">
-              <div class="font-extrabold text-amber-900 text-sm">2. Amber (WATCH)</div>
-              <p class="text-slate-700 mt-1">Borderline metric (e.g., DSCR between 1.25x and 1.60x). Requires deeper comp verification or conservative stress-testing.</p>
-            </div>
-            <div class="p-4 rounded-xl bg-rose-50/60 border border-rose-200">
-              <div class="font-extrabold text-rose-900 text-sm">3. Red (FAIL)</div>
-              <p class="text-slate-700 mt-1">Breaches buy-box floor/ceiling or triggers a physical deal-killer. Requires a purchase price reduction, seller credit, or pass.</p>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // =========================================================================
-    // 18. LIVE CENSUS API FETCH
     // =========================================================================
     function openCensusModal() {
       document.getElementById('modalZipInput').value = appState.zip || '';
