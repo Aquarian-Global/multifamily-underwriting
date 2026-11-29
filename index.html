@@ -131,31 +131,38 @@
 
   <!-- LOCATION & EXTERNAL RESEARCH LAUNCHER BAR -->
   <section class="no-print bg-white border-b border-slate-200">
-    <div class="max-w-[1640px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
-        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
-          <button onclick="setScope('Region')" data-scope="Region" class="scope-btn px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer">Region</button>
-          <button onclick="setScope('State')" data-scope="State" class="scope-btn px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer">State</button>
-          <button onclick="setScope('City / Metro')" data-scope="City / Metro" class="scope-btn px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer">City / Metro</button>
-          <button onclick="setScope('Property')" data-scope="Property" class="scope-btn px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer">Property</button>
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-6 py-3 space-y-2">
+      <form onsubmit="event.preventDefault(); autoResolveAndFetchLocation();" class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+            <button type="button" onclick="setScope('Region')" data-scope="Region" class="scope-btn px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer">Region</button>
+            <button type="button" onclick="setScope('State')" data-scope="State" class="scope-btn px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer">State</button>
+            <button type="button" onclick="setScope('City / Metro')" data-scope="City / Metro" class="scope-btn px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer">City / Metro</button>
+            <button type="button" onclick="setScope('Property')" data-scope="Property" class="scope-btn px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer">Property</button>
+          </div>
+          <input id="inp-locationLabel" type="text" placeholder="Property Address / Metro Name (used for PDF filename)..." oninput="updateLocation('locationLabel', this.value)" class="flex-1 min-w-[210px] border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="inp-city" type="text" placeholder="Target City / Submarket" oninput="updateLocation('city', this.value)" class="w-40 sm:w-44 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="inp-state" type="text" maxlength="2" placeholder="ST" oninput="updateLocation('state', this.value.toUpperCase())" class="w-14 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="inp-zip" type="text" maxlength="10" placeholder="ZIP Code" oninput="handleZipInput(this.value)" class="w-24 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button id="btn-autoPullLoc" type="submit" title="Submit location and pull live U.S. Census demographics" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition cursor-pointer shadow-xs flex items-center gap-1.5">
+            <span>Submit &amp; Pull Data</span>
+          </button>
+          <button type="button" onclick="clearLocationFields()" title="Clear Property Address, City, State & ZIP fields" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 text-slate-600 text-xs font-semibold transition cursor-pointer">Clear</button>
         </div>
-        <input id="inp-locationLabel" type="text" placeholder="Property Address / Metro Name (used for PDF filename)..." onkeydown="handleLocationEnter(event)" oninput="updateLocation('locationLabel', this.value)" class="flex-1 min-w-[210px] border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        <input id="inp-city" type="text" placeholder="Target City / Submarket" onkeydown="handleLocationEnter(event)" oninput="updateLocation('city', this.value)" class="w-40 sm:w-44 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        <input id="inp-state" type="text" maxlength="2" placeholder="ST" onkeydown="handleLocationEnter(event)" oninput="updateLocation('state', this.value.toUpperCase())" class="w-14 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        <input id="inp-zip" type="text" maxlength="10" placeholder="ZIP Code" onkeydown="handleLocationEnter(event)" oninput="handleZipInput(this.value)" class="w-24 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        <button id="btn-autoPullLoc" onclick="autoResolveAndFetchLocation()" title="Auto-resolve City/Address to ZIP and pull live Census demographics" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer shadow-xs">Auto-Pull Data</button>
-        <button onclick="clearLocationFields()" title="Clear Property Address, City, State & ZIP fields" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 text-slate-600 text-xs font-semibold transition cursor-pointer">Clear</button>
-      </div>
 
-      <div class="flex flex-wrap items-center gap-1.5 text-xs">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Verify Live:</span>
-        <button onclick="launchExternal('census')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 font-semibold transition cursor-pointer">Census</button>
-        <button onclick="launchExternal('bls')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 font-semibold transition cursor-pointer">BLS Jobs</button>
-        <button onclick="launchExternal('hud')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 font-semibold transition cursor-pointer">HUD FMR</button>
-        <button onclick="launchExternal('fema')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 font-semibold transition cursor-pointer">FEMA Flood</button>
-        <button onclick="launchExternal('crime')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 font-semibold transition cursor-pointer">Crime Map</button>
-        <button onclick="launchExternal('tax')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 font-semibold transition cursor-pointer">Tax Assessor</button>
-      </div>
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Verify Live:</span>
+          <button type="button" onclick="launchExternal('census')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 font-semibold transition cursor-pointer">Census</button>
+          <button type="button" onclick="launchExternal('bls')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 font-semibold transition cursor-pointer">BLS Jobs</button>
+          <button type="button" onclick="launchExternal('hud')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 font-semibold transition cursor-pointer">HUD FMR</button>
+          <button type="button" onclick="launchExternal('fema')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 font-semibold transition cursor-pointer">FEMA Flood</button>
+          <button type="button" onclick="launchExternal('crime')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 font-semibold transition cursor-pointer">Crime Map</button>
+          <button type="button" onclick="launchExternal('tax')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 font-semibold transition cursor-pointer">Tax Assessor</button>
+        </div>
+      </form>
+
+      <!-- LIVE SUBMISSION FEEDBACK BAR -->
+      <div id="locationFeedbackBar" class="hidden rounded-xl px-3.5 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 border"></div>
     </div>
   </section>
 
@@ -1751,6 +1758,22 @@
       saveState();
     }
 
+    function setLocationFeedback(type, message) {
+      const bar = document.getElementById('locationFeedbackBar');
+      if (!bar) return;
+      bar.classList.remove('hidden', 'bg-indigo-50', 'border-indigo-200', 'text-indigo-900', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-950', 'bg-amber-50', 'border-amber-300', 'text-amber-950');
+      if (type === 'loading') {
+        bar.classList.add('bg-indigo-50', 'border-indigo-200', 'text-indigo-900');
+        bar.innerHTML = `<div class="flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-600 animate-ping"></span><span>${escapeHtml(message)}</span></div>`;
+      } else if (type === 'success') {
+        bar.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-950');
+        bar.innerHTML = `<div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold">SYNCED</span><span>${escapeHtml(message)}</span></div><button type="button" onclick="document.getElementById('locationFeedbackBar').classList.add('hidden')" class="text-[11px] text-emerald-700 hover:underline font-bold cursor-pointer">Dismiss</button>`;
+      } else if (type === 'warn') {
+        bar.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-950');
+        bar.innerHTML = `<div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold">ACTION NEEDED</span><span>${escapeHtml(message)}</span></div><button type="button" onclick="document.getElementById('locationFeedbackBar').classList.add('hidden')" class="text-[11px] text-amber-800 hover:underline font-bold cursor-pointer">Dismiss</button>`;
+      }
+    }
+
     let _zipDebounce = null;
     function handleZipInput(val) {
       appState.zip = val;
@@ -1759,23 +1782,15 @@
       if (/^\d{5}$/.test(cleanZip)) {
         clearTimeout(_zipDebounce);
         _zipDebounce = setTimeout(() => {
-          fetchCensusByZip(cleanZip, '', true);
+          fetchCensusByZip(cleanZip, '', false);
         }, 450);
-      }
-    }
-
-    function handleLocationEnter(ev) {
-      if (ev.key === 'Enter') {
-        ev.preventDefault();
-        autoResolveAndFetchLocation();
       }
     }
 
     async function autoResolveAndFetchLocation() {
       const btn = document.getElementById('btn-autoPullLoc');
-      const origText = btn ? btn.textContent : 'Auto-Pull Data';
       if (btn) {
-        btn.textContent = 'Pulling...';
+        btn.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-white animate-ping"></span><span>Pulling...</span>`;
         btn.disabled = true;
       }
 
@@ -1784,6 +1799,7 @@
 
         // 1. If no 5-digit ZIP yet, try resolving from City + State via Zippopotam.us
         if (!/^\d{5}$/.test(zip) && appState.city && appState.state && appState.state.length === 2) {
+          setLocationFeedback('loading', `Looking up ZIP code for ${appState.city}, ${appState.state}...`);
           const st = encodeURIComponent(appState.state.trim().toLowerCase());
           const ct = encodeURIComponent(appState.city.trim().toLowerCase());
           const zRes = await fetch(`https://api.zippopotam.us/us/${st}/${ct}`);
@@ -1802,6 +1818,7 @@
         if (!/^\d{5}$/.test(zip)) {
           const queryParts = [appState.locationLabel, appState.city, appState.state].filter(Boolean).join(', ');
           if (queryParts) {
+            setLocationFeedback('loading', `Geocoding "${queryParts}" to find matching ZIP code...`);
             const nRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=us&limit=1&q=${encodeURIComponent(queryParts)}`);
             if (nRes.ok) {
               const nData = await nRes.json();
@@ -1825,16 +1842,16 @@
         }
 
         if (!/^\d{5}$/.test(zip)) {
-          showToast('Enter a valid City + State (e.g., Nashville, TN) or a 5-digit ZIP Code to pull data.');
+          setLocationFeedback('warn', 'Could not match that address to a 5-digit ZIP. Enter City + 2-letter State (e.g., Nashville, TN) or a 5-digit ZIP Code and click "Submit & Pull Data".');
           return;
         }
 
-        await fetchCensusByZip(zip, '', true);
+        await fetchCensusByZip(zip, '', false);
       } catch (e) {
-        showToast('Could not auto-resolve location. Enter a 5-digit ZIP code or click "Census" to verify.');
+        setLocationFeedback('warn', 'Network blocked automatic lookup. Enter a 5-digit ZIP code or click "Census" on the right to verify manually.');
       } finally {
         if (btn) {
-          btn.textContent = origText;
+          btn.innerHTML = `<span>Submit &amp; Pull Data</span>`;
           btn.disabled = false;
         }
       }
@@ -1847,6 +1864,8 @@
       appState.zip = '';
       saveState();
       syncInputsFromState();
+      const bar = document.getElementById('locationFeedbackBar');
+      if (bar) bar.classList.add('hidden');
       showToast('Location & property address fields cleared.');
     }
 
@@ -3334,6 +3353,7 @@
     }
 
     async function fetchCensusByZip(zip, key = '', silentFail = false) {
+      setLocationFeedback('loading', `Querying U.S. Census Bureau ACS 5-Year API for ZIP ${zip}...`);
       try {
         const keyParam = key ? `&key=${encodeURIComponent(key)}` : '';
         const url = `https://api.census.gov/data/2022/acs/acs5?get=NAME,B01003_001E,B19013_001E,B17001_002E,B17001_001E,B25002_001E,B25002_003E,B25003_001E,B25003_003E&for=zip%20code%20tabulation%20area:${zip}${keyParam}`;
@@ -3362,10 +3382,12 @@
         appState.sources.housing = `https://data.census.gov/all?q=${zip}`;
         saveState();
         refreshAll();
+        setLocationFeedback('success', `Loaded verified U.S. Census ACS data for ZIP ${zip} — Population (${fmtInt(pop)}), Median Income (${fmtCurrency(inc)}), Poverty (${appState.metrics.povertyRate}%), Vacancy (${appState.metrics.vacancyRate}%), and Renter Share (${appState.metrics.renterShare}%).`);
         showToast(`Loaded verified Census ACS data for ZIP ${zip}.`);
         return true;
       } catch (err) {
         if (!silentFail) {
+          setLocationFeedback('warn', `Could not reach U.S. Census API directly for ZIP ${zip}. Click "Census" on the right to open data.census.gov.`);
           showToast('Could not reach Census API directly. Use the "Census" button to open data.census.gov.');
         }
         return false;
