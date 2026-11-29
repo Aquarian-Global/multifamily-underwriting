@@ -790,8 +790,16 @@
           <!-- Top Video Overlay Bar -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div class="flex items-center gap-2">
-              <span id="tvChapterPill" class="px-2.5 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/50 text-indigo-200 font-bold">Chapter 1 of 3 • What It Is</span>
-              <span id="tvDurationBadge" class="text-slate-400 font-mono">02:45</span>
+              <select id="tvVoiceSelect" onchange="changeNarratorVoice(this.value)" title="Select Natural Female American or British Voice" class="bg-slate-800 border border-slate-600 text-slate-100 rounded-lg px-2 py-1 text-[11px] font-bold focus:outline-none focus:border-amber-400 cursor-pointer">
+                <option value="Aoede">American Female (Breezy &amp; Natural)</option>
+                <option value="Sulafat">American Female (Warm &amp; Clear)</option>
+                <option value="Leda">American Female (Friendly &amp; Engaging)</option>
+                <option value="Kore">American Female (Confident &amp; Executive)</option>
+                <option value="Despina">British / Refined Female (Smooth &amp; Poised)</option>
+                <option value="Erinome">British / Refined Female (Clear &amp; Articulate)</option>
+              </select>
+              <button onclick="testSpeakerAudio()" title="Play quick audio test" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-amber-300 font-bold cursor-pointer">Test Sound</button>
+              <button onclick="toggleVoiceNarration()" id="tvVoiceBtn" class="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold cursor-pointer">🔊 Voice: ON</button>
             </div>
             <div class="flex items-center gap-2">
               <select id="tvVoiceSelect" onchange="changeNarratorVoice(this.value)" title="Select Natural Female American or British Studio Voice" class="bg-slate-800 border border-slate-600 text-slate-100 rounded-lg px-2 py-1 text-[11px] font-bold focus:outline-none focus:border-amber-400 cursor-pointer">
@@ -1614,7 +1622,7 @@
       tvVoiceEnabled = !tvVoiceEnabled;
       const btn = document.getElementById('tvVoiceBtn');
       if (btn) {
-        btn.textContent = tvVoiceEnabled ? '🔊 Voice Narration: ON' : '🔇 Voice Narration: OFF';
+        btn.textContent = tvVoiceEnabled ? '🔊 Voice: ON' : '🔇 Voice: OFF';
         btn.className = tvVoiceEnabled
           ? 'px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold cursor-pointer'
           : 'px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold cursor-pointer';
@@ -1623,11 +1631,73 @@
       else if (tvIsPlaying) speakActiveChapter();
     }
 
+    function testSpeakerAudio() {
+      playStudioChime();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
+        const preferBritish = tvVoiceName === 'Despina' || tvVoiceName === 'Erinome';
+        const utter = new SpeechSynthesisUtterance('Audio check. Aquarian Property Group underwriting instructor is ready.');
+        const v = pickBestNaturalFemaleVoice(preferBritish);
+        if (v) { utter.voice = v; utter.lang = v.lang; }
+        else { utter.lang = preferBritish ? 'en-GB' : 'en-US'; }
+        utter.rate = 0.96;
+        utter.pitch = 1.04;
+        window.speechSynthesis.speak(utter);
+        showToast(`Testing speaker${v ? ' with ' + v.name : ''}...`);
+      } else {
+        showToast('Your browser does not support built-in speech playback.');
+      }
+    }
+
     function scrubTrainingVideo(ev) {
       const rect = ev.currentTarget.getBoundingClientRect();
       const pct = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
       const ch = pct < 0.34 ? 0 : pct < 0.68 ? 1 : 2;
       setTvChapter(ch);
+    }
+
+    function speakWithBrowserFemaleVoice(scriptText, reqId) {
+      const playBtn = document.getElementById('tvPlayPauseBtn');
+      if (!('speechSynthesis' in window)) {
+        if (playBtn) playBtn.textContent = '⏸ Pause Lesson';
+        return false;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
+        const preferBritish = tvVoiceName === 'Despina' || tvVoiceName === 'Erinome';
+        const utter = new SpeechSynthesisUtterance(scriptText);
+        const naturalVoice = pickBestNaturalFemaleVoice(preferBritish);
+        if (naturalVoice) {
+          utter.voice = naturalVoice;
+          utter.lang = naturalVoice.lang;
+        } else {
+          utter.lang = preferBritish ? 'en-GB' : 'en-US';
+        }
+        utter.volume = 1.0;
+        utter.rate = 0.95;
+        utter.pitch = 1.03;
+        if (playBtn) playBtn.textContent = '⏸ Pause Lesson';
+
+        utter.onend = () => {
+          if (reqId !== tvSpeakRequestId) return;
+          if (tvIsPlaying && activeTvChapter < 2) {
+            tvAutoAdvanceTimer = setTimeout(() => setTvChapter(activeTvChapter + 1), 850);
+          } else if (tvIsPlaying) {
+            tvIsPlaying = false;
+            updateTvControlsUi();
+          }
+        };
+        utter.onerror = () => {
+          if (reqId !== tvSpeakRequestId) return;
+          if (playBtn) playBtn.textContent = '▶ Replay Lesson';
+        };
+        window.speechSynthesis.speak(utter);
+        return true;
+      } catch (e) {
+        return false;
+      }
     }
 
     async function speakActiveChapter() {
@@ -1638,17 +1708,13 @@
       const mod = TRAINING_MODULES[activeTvModuleId];
       const ch = mod.chapters[activeTvChapter];
       const playBtn = document.getElementById('tvPlayPauseBtn');
+      const scriptText = `${ch.title}. ${ch.headline}. ${ch.narration}`;
 
       if (tvVoiceEnabled) {
-        if (playBtn) playBtn.textContent = '⏳ Loading Studio Voice...';
+        // 1. If a cached Gemini studio audio clip exists, play it immediately
         const cacheKey = `${activeTvModuleId}_${activeTvChapter}_${tvVoiceName}`;
-        const scriptText = `${ch.title}. ${ch.headline}. ${ch.narration}`;
-        const audioUrl = await fetchHumanNarrationAudio(cacheKey, scriptText, tvVoiceName);
-
-        if (reqId !== tvSpeakRequestId || !tvIsPlaying) return;
-
-        if (audioUrl) {
-          const audio = new Audio(audioUrl);
+        if (tvAudioCache[cacheKey]) {
+          const audio = new Audio(tvAudioCache[cacheKey]);
           tvActiveAudio = audio;
           if (playBtn) playBtn.textContent = '⏸ Pause Lesson';
           audio.onended = () => {
@@ -1660,42 +1726,13 @@
               updateTvControlsUi();
             }
           };
-          audio.play().catch(() => {
-            if (reqId !== tvSpeakRequestId) return;
-            tvIsPlaying = false;
-            updateTvControlsUi();
-          });
+          audio.play().catch(() => speakWithBrowserFemaleVoice(scriptText, reqId));
           return;
         }
-      }
 
-      if (tvVoiceEnabled) {
-        // Fallback to best available natural female American/British browser voice if offline
-        if (playBtn) playBtn.textContent = '⏸ Pause Lesson';
-        if ('speechSynthesis' in window) {
-          const preferBritish = tvVoiceName === 'Despina' || tvVoiceName === 'Erinome';
-          const utter = new SpeechSynthesisUtterance(scriptText);
-          const naturalVoice = pickBestNaturalFemaleVoice(preferBritish);
-          if (naturalVoice) {
-            utter.voice = naturalVoice;
-            utter.lang = naturalVoice.lang;
-          } else {
-            utter.lang = preferBritish ? 'en-GB' : 'en-US';
-          }
-          utter.rate = 0.96;
-          utter.pitch = 1.04;
-          utter.onend = () => {
-            if (reqId !== tvSpeakRequestId) return;
-            if (tvIsPlaying && activeTvChapter < 2) {
-              tvAutoAdvanceTimer = setTimeout(() => setTvChapter(activeTvChapter + 1), 900);
-            } else if (tvIsPlaying) {
-              tvIsPlaying = false;
-              updateTvControlsUi();
-            }
-          };
-          window.speechSynthesis.speak(utter);
-          return;
-        }
+        // 2. Speak immediately with natural American/British female voice (zero delay on GitHub Pages)
+        const spoke = speakWithBrowserFemaleVoice(scriptText, reqId);
+        if (spoke) return;
       }
 
       updateTvControlsUi();
