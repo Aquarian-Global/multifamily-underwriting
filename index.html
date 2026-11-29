@@ -794,6 +794,12 @@
               <span id="tvDurationBadge" class="text-slate-400 font-mono">02:45</span>
             </div>
             <div class="flex items-center gap-2">
+              <select id="tvVoiceSelect" onchange="changeNarratorVoice(this.value)" title="Select Human Studio Instructor Voice" class="bg-slate-800 border border-slate-600 text-slate-100 rounded-lg px-2 py-1 text-[11px] font-bold focus:outline-none focus:border-amber-400 cursor-pointer">
+                <option value="Sulafat">Instructor: Warm &amp; Clear</option>
+                <option value="Kore">Instructor: Executive &amp; Firm</option>
+                <option value="Aoede">Instructor: Conversational</option>
+                <option value="Charon">Instructor: Analytical</option>
+              </select>
               <button onclick="toggleVoiceNarration()" id="tvVoiceBtn" class="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold cursor-pointer">🔊 Voice Narration: ON</button>
             </div>
           </div>
@@ -894,499 +900,376 @@
 
   <script>
     // =========================================================================
-    // 1. TRAINING VIDEO CURRICULUM DATABASE (ALL SECTIONS 01–10 + OVERVIEW)
+    // 1. MASTER DATA DICTIONARIES & TRAINING MODULES
     // =========================================================================
+    const STORAGE_KEY = 'apg_multifamily_research_v4';
+
+    const DEFAULT_SERVICES = [
+      { id: 'svc_landscaping', name: 'Landscaping & Grounds Maintenance', category: 'Exterior & Grounds', vendor: '', annualCost: '', notes: 'Weekly mowing, mulching, seasonal cleanup' },
+      { id: 'svc_trash', name: 'Trash Hauling & Dumpster Service', category: 'Utilities & Waste', vendor: '', annualCost: '', notes: 'Front-load dumpsters / compactor pickups' },
+      { id: 'svc_valet', name: 'Valet Trash Doorstep Service', category: 'Utilities & Waste', vendor: '', annualCost: '', notes: 'Offset by tenant valet trash fee' },
+      { id: 'svc_pest', name: 'Pest Control & Termite Bond', category: 'Preventative Maint.', vendor: '', annualCost: '', notes: 'Monthly interior/exterior treatment + annual bond' },
+      { id: 'svc_hvac', name: 'HVAC Preventative Maintenance', category: 'MEP Systems', vendor: '', annualCost: '', notes: 'Bi-annual coil cleaning & filter service' },
+      { id: 'svc_plumbing', name: 'Plumbing & Hydro-Jetting Contract', category: 'MEP Systems', vendor: '', annualCost: '', notes: 'Mainline jetting & emergency call-outs' },
+      { id: 'svc_electrical', name: 'Electrical & Exterior Lighting', category: 'MEP Systems', vendor: '', annualCost: '', notes: 'Common area LED & panel service' },
+      { id: 'svc_roof', name: 'Roof & Gutter Inspection / Cleaning', category: 'Exterior & Envelope', vendor: '', annualCost: '', notes: 'Semi-annual downspout & flashing check' },
+      { id: 'svc_turns', name: 'Unit Turn / Make-Ready Painting & Cleaning', category: 'Turnover & Leasing', vendor: '', annualCost: '', notes: 'Estimated annual unit turns x per-turn quote' },
+      { id: 'svc_carpet', name: 'Carpet Cleaning & LVP Flooring Repairs', category: 'Turnover & Leasing', vendor: '', annualCost: '', notes: 'Annualized turn flooring allowance' },
+      { id: 'svc_appliances', name: 'Appliance Repair & Replacement Parts', category: 'Turnover & Leasing', vendor: '', annualCost: '', notes: 'Fridge, range, dishwasher, micro parts' },
+      { id: 'svc_pool', name: 'Pool / Amenity Maintenance & Chemicals', category: 'Amenities', vendor: '', annualCost: '', notes: 'Seasonal or year-round pool servicing' },
+      { id: 'svc_security', name: 'Courtesy Patrol / Remote Camera Monitoring', category: 'Life Safety & Security', vendor: '', annualCost: '', notes: 'Night patrol or live camera monitoring' },
+      { id: 'svc_gates', name: 'Access Control / Gate & Intercom Service', category: 'Life Safety & Security', vendor: '', annualCost: '', notes: 'Entry gate motor & key-fob software' },
+      { id: 'svc_fire', name: 'Fire Alarm, Sprinkler & Extinguisher Inspection', category: 'Life Safety & Security', vendor: '', annualCost: '', notes: 'Annual NFPA testing & monitoring' },
+      { id: 'svc_elevator', name: 'Elevator Maintenance Contract', category: 'MEP Systems', vendor: '', annualCost: '', notes: 'Applicable for mid-rise / elevator buildings' },
+      { id: 'svc_tree', name: 'Tree Trimming & Arborist Reserve', category: 'Exterior & Grounds', vendor: '', annualCost: '', notes: 'Canopy clearance & storm limb removal' },
+      { id: 'svc_software', name: 'Property Management Software & Screening', category: 'Admin & Tech', vendor: '', annualCost: '', notes: 'AppFolio / Buildium / Yardi per-unit fee' }
+    ];
+
+    const PHYSICAL_ITEMS = [
+      { id: 'phys_aluminum', label: 'Aluminum Branch Wiring (1965–1973)', desc: 'Unremediated single-strand aluminum wiring creates severe fire risk and insurance exclusions.', severity: 'DEAL-KILLER', capexDefault: 120000 },
+      { id: 'phys_poly', label: 'Polybutylene (PB) Water Supply Pipes', desc: 'Gray plastic supply lines prone to sudden burst failures; most carriers deny water coverage.', severity: 'DEAL-KILLER', capexDefault: 150000 },
+      { id: 'phys_fpe', label: 'Federal Pacific (Stab-Lok) / Zinsco Panels', desc: 'Obsolete breaker panels with documented failure-to-trip hazards requiring full swap.', severity: 'DEAL-KILLER', capexDefault: 85000 },
+      { id: 'phys_foundation', label: 'Active Foundation / Structural Settlement', desc: 'Step-cracking in brick veneer, sloping floors, or expansive clay soil drainage failure.', severity: 'DEAL-KILLER', capexDefault: 95000 },
+      { id: 'phys_roof', label: 'Roof Remaining Useful Life < 5 Years', desc: 'Curling shingles, ponding flat TPO/EPDM membrane, or active interior ceiling leaks.', severity: 'MAJOR CAPEX', capexDefault: 140000 },
+      { id: 'phys_hvac', label: 'Aging R-22 / End-of-Life HVAC Fleet (>15 Yrs)', desc: 'Over 40% of condensers/air handlers past useful life requiring phased replacement.', severity: 'MAJOR CAPEX', capexDefault: 110000 },
+      { id: 'phys_flood', label: 'FEMA Special Flood Hazard Area (Zone AE / VE)', desc: 'Requires mandatory flood insurance policies that can compress NOI by 5%–12%.', severity: 'MAJOR CAPEX', capexDefault: 35000 },
+      { id: 'phys_paving', label: 'Alligatored Asphalt Parking Lot & Drainage', desc: 'Sub-base failure requiring mill-and-overlay paving and concrete curb repairs.', severity: 'MAJOR CAPEX', capexDefault: 65000 }
+    ];
+
+    const RESEARCH_PORTALS = [
+      { cat: 'Demographics & Census', name: 'U.S. Census Bureau Data Explorer', desc: 'Official ACS 5-Year population, household income, poverty, and housing tenure.', url: q => `https://data.census.gov/all?q=${q}` },
+      { cat: 'Demographics & Census', name: 'Census QuickFacts', desc: 'Fast side-by-side city, county, and state demographic summary tables.', url: q => `https://www.census.gov/quickfacts/fact/table/US/PST045223` },
+      { cat: 'Demographics & Census', name: 'City-Data Neighborhood Profiles', desc: 'Granular ZIP-level income, housing age, crime, and demographic trends.', url: q => `https://www.city-data.com/` },
+      { cat: 'Demographics & Census', name: 'Data USA Economic Profiles', desc: 'Visual workforce, industry mix, and educational attainment breakdowns.', url: q => `https://datausa.io/search/?q=${q}` },
+      { cat: 'Jobs & Employers', name: 'Bureau of Labor Statistics (BLS LAUS)', desc: 'Monthly metro and county unemployment rates and labor force size.', url: () => `https://www.bls.gov/lau/` },
+      { cat: 'Jobs & Employers', name: 'BLS Quarterly Census of Employment (QCEW)', desc: 'Industry-by-industry wage growth and employment concentration.', url: () => `https://www.bls.gov/cew/` },
+      { cat: 'Jobs & Employers', name: 'Local Chamber of Commerce & Economic Dev.', desc: 'Search major employers and corporate relocation announcements.', url: q => `https://www.google.com/search?q=${q}+largest+employers+chamber+of+commerce` },
+      { cat: 'Jobs & Employers', name: 'WARN Act Layoff Notices Tracker', desc: 'Check mandatory state layoff filings before closing on an acquisition.', url: q => `https://www.google.com/search?q=${q}+WARN+act+layoff+notices` },
+      { cat: 'Rents & Housing Supply', name: 'HUD Fair Market Rents (FMR)', desc: 'Official HUD 0BR–4BR benchmark rents by county and ZIP code.', url: () => `https://www.huduser.gov/portal/datasets/fmr.html` },
+      { cat: 'Rents & Housing Supply', name: 'HUD Multifamily Assisted Housing Database', desc: 'Locate nearby LIHTC / Section 8 properties and affordability expirations.', url: () => `https://www.huduser.gov/portal/datasets/assthsg.html` },
+      { cat: 'Rents & Housing Supply', name: 'RentCast Market Trends & Comps', desc: 'Live submarket rent averages, rent-per-sqft, and active rental listings.', url: () => `https://www.rentcast.io/` },
+      { cat: 'Rents & Housing Supply', name: 'Apartments.com Submarket Comps', desc: 'Audit competitor asking rents, move-in specials, and unit finishes.', url: q => `https://www.apartments.com/` },
+      { cat: 'Rents & Housing Supply', name: 'Zillow Rental Manager Comps', desc: 'Cross-check 1BR/2BR/3BR asking rents and days-on-market.', url: () => `https://www.zillow.com/rental-manager/price-my-rental/` },
+      { cat: 'Rents & Housing Supply', name: 'Census Building Permits Survey', desc: 'Track 5+ unit multifamily construction permits to spot oversupply early.', url: () => `https://www.census.gov/construction/bps/` },
+      { cat: 'Sales Comps & Valuation', name: 'Crexi Multifamily Sales & Offerings', desc: 'Active listings, cap rates, price/door, and recent closed comps.', url: () => `https://www.crexi.com/properties/Multifamily` },
+      { cat: 'Sales Comps & Valuation', name: 'LoopNet Multifamily Marketplace', desc: 'Submarket asking cap rates and offering memorandums.', url: () => `https://www.loopnet.com/search/apartment-buildings/for-sale/` },
+      { cat: 'Sales Comps & Valuation', name: 'CBRE Cap Rate Survey', desc: 'Institutional Class A/B/C multifamily cap rate benchmarks by metro.', url: () => `https://www.cbre.com/insights/reports/us-cap-rate-survey` },
+      { cat: 'Sales Comps & Valuation', name: 'Marcus & Millichap Multifamily Research', desc: 'National and metro-level multifamily investment forecasts and vacancy.', url: () => `https://www.marcusmillichap.com/research` },
+      { cat: 'Property Taxes & Parcel', name: 'County Tax Assessor & GIS Parcel Map', desc: 'Verify current assessed value, millage rate, and post-sale reassessment rules.', url: q => `https://www.google.com/search?q=${q}+county+tax+assessor+GIS+parcel+search` },
+      { cat: 'Property Taxes & Parcel', name: 'County Treasurer / Tax Collector', desc: 'Confirm tax payment history and check for delinquent tax liens.', url: q => `https://www.google.com/search?q=${q}+county+tax+collector+property+tax+bill` },
+      { cat: 'Property Taxes & Parcel', name: 'Municipal Zoning & Future Land Use Map', desc: 'Confirm conforming multifamily zoning and density allowances.', url: q => `https://www.google.com/search?q=${q}+zoning+map+planning+department` },
+      { cat: 'Property Taxes & Parcel', name: 'City Building Permits & Code Enforcement', desc: 'Check open code violations, roof permits, and unpermitted work.', url: q => `https://www.google.com/search?q=${q}+building+permits+code+enforcement+search` },
+      { cat: 'Flood & Environmental', name: 'FEMA Flood Map Service Center', desc: 'Official flood zone lookup (Zone X vs. Zone AE/VE) by street address.', url: () => `https://msc.fema.gov/portal/search` },
+      { cat: 'Flood & Environmental', name: 'EPA Envirofacts / Superfund Search', desc: 'Screen nearby dry cleaners, USTs, and brownfield environmental sites.', url: () => `https://enviro.epa.gov/` },
+      { cat: 'Flood & Environmental', name: 'USGS Earthquake & Soil Hazard Maps', desc: 'Seismic and expansive soil risk screening for insurance underwriting.', url: () => `https://earthquake.usgs.gov/hazards/interactive/` },
+      { cat: 'Flood & Environmental', name: 'First Street Flood & Climate Risk', desc: 'Property-level flood, wind, and wildfire insurance risk scoring.', url: () => `https://riskfactor.com/` },
+      { cat: 'Crime & Schools', name: 'FBI Crime Data Explorer', desc: 'Official violent and property crime statistics by agency and state.', url: () => `https://cde.ucr.cjis.gov/` },
+      { cat: 'Crime & Schools', name: 'SpotCrime Local Incident Map', desc: 'Street-level police blotter incidents around the subject property.', url: () => `https://spotcrime.com/` },
+      { cat: 'Crime & Schools', name: 'NeighborhoodScout Crime & Appreciation', desc: 'ZIP-level crime index (100 = safest) and historical appreciation.', url: () => `https://www.neighborhoodscout.com/` },
+      { cat: 'Crime & Schools', name: 'GreatSchools Assigned District Ratings', desc: 'Elementary, middle, and high school ratings driving family retention.', url: () => `https://www.greatschools.org/` },
+      { cat: 'Debt & Macro Rates', name: 'Freddie Mac Multifamily Optigo Rates', desc: 'Indicative agency 5-, 7-, and 10-year multifamily loan spreads.', url: () => `https://mf.freddiemac.com/` },
+      { cat: 'Debt & Macro Rates', name: 'Fannie Mae Multifamily DUS Rates', desc: 'Agency fixed and floating multifamily financing benchmarks.', url: () => `https://multifamily.fanniemae.com/` },
+      { cat: 'Debt & Macro Rates', name: 'Chatham Financial Treasury & SOFR Curve', desc: 'Live 5-Yr, 7-Yr, 10-Yr U.S. Treasury yields and forward SOFR curve.', url: () => `https://www.chathamfinancial.com/technology/us-market-rates` },
+      { cat: 'Debt & Macro Rates', name: 'FRED Federal Reserve Economic Data', desc: 'CPI inflation, multifamily starts, and regional GDP series.', url: () => `https://fred.stlouisfed.org/` },
+      { cat: 'Utilities & Vendor Quotes', name: 'Local Water & Sewer Commercial Rates', desc: 'Verify municipal water/sewer rate tiers and master-meter billing.', url: q => `https://www.google.com/search?q=${q}+water+sewer+commercial+rates` },
+      { cat: 'Utilities & Vendor Quotes', name: 'State Landlord-Tenant Law Summary', desc: 'Verify eviction timelines, notice periods, and rent-control statutes.', url: q => `https://www.google.com/search?q=${q}+landlord+tenant+statutes+eviction+timeline` },
+      { cat: 'Utilities & Vendor Quotes', name: 'Google Earth 3D Roof & Site Audit', desc: 'Inspect roof condition, parking ratios, and neighboring industrial uses.', url: () => `https://earth.google.com/web/` },
+      { cat: 'Utilities & Vendor Quotes', name: 'Walk Score & Transit Connectivity', desc: 'Measure walkability to grocery, transit, and retail corridors.', url: () => `https://www.walkscore.com/` },
+      { cat: 'Utilities & Vendor Quotes', name: 'Eviction Lab Housing Stability Data', desc: 'Local eviction filing trends and renter cost-burden benchmarks.', url: () => `https://evictionlab.org/` }
+    ];
+
     const TRAINING_MODULES = {
       overview: {
         id: 'overview',
         code: '00',
-        title: 'Platform Orientation: From Market Research to Conservative Underwriting',
+        title: 'Platform Walkthrough & Anti-Estimation Philosophy',
         duration: '03:15',
         chapters: [
           {
             title: 'What It Is',
-            headline: 'An End-to-End Multifamily Due Diligence & Underwriting Engine',
-            narration: 'Welcome to the Aquarian Property Group Multifamily Research and Underwriting Platform. This tool eliminates guesswork by linking verified demographic, economic, crime, and vendor data directly to your Trailing-12 and Year-1 pro-forma underwriting.',
-            bullets: [
-              'Zero-Estimation Policy: No blank field is ever silently guessed.',
-              'Color-Coded Guardrails: Green (PASS), Amber (WATCH), and Red (FAIL).',
-              'Single-File Portability: Export property-named PDFs and .JSON backups straight to Google Drive.'
-            ],
-            formulaBox: 'Verified Market Data + Local Vendor Quotes + Reassessed Taxes = Conservative Year-1 NOI'
+            headline: 'An Institutional Market Research & Underwriting Command Center',
+            narration: 'Welcome to the Aquarian Property Group Multifamily Platform. This tool combines live U.S. Census demographic verification, employer concentration audits, local vendor cost rollups, and conservative T12 underwriting inside one connected workspace.',
+            bullets: ['Connects macro submarket health directly to T12 NOI and DSCR', 'Tracks every metric with Pass (Green), Watch (Amber), or Fail (Red) borders', 'Exports property-named PDFs and portable JSON files for Google Drive'],
+            formulaBox: 'Verified Market Data + Local Vendor Quotes -> Conservative Year-1 NOI'
           },
           {
-            title: 'Why It Is Important',
-            headline: 'Preventing "Broker Pro-Forma Syndrome" Before Earnest Money Goes Hard',
-            narration: 'Brokers sell properties on optimistic pro-forma rents and stale tax bills. By verifying employer concentration, 3x rent affordability, and post-sale tax reassessment up front, you avoid overpaying for deals that cannot support debt.',
-            bullets: [
-              'Catches hidden tax jumps before you submit a Letter of Intent.',
-              'Flags company-town layoff risk when one employer exceeds 10% of jobs.',
-              'Surfaces physical deal-killers like aluminum wiring and polybutylene plumbing.'
-            ],
-            formulaBox: 'Avoided Overpayment = (Broker Inflated NOI − True Conservative NOI) ÷ Market Cap Rate'
+            title: 'Why It Matters',
+            headline: 'Eliminating Broker Pro-Forma Optimism Before LOI',
+            narration: 'Broker offering memorandums routinely understate post-sale property taxes, omit replacement reserves, and assume aggressive rent growth. Our anti-estimation rule requires every input to be backed by a clickable source URL or verified quote.',
+            bullets: ['Prevents overpaying based on seller historical tax bills', 'Flags single-employer company towns before you risk earnest money', 'Gives partners and lenders an auditable trail of every assumption'],
+            formulaBox: 'Rule #1: Zero Silent Estimates — Every Input Requires Source Verification'
           },
           {
             title: 'How It Impacts Underwriting',
-            headline: 'Every Research Input Directly Governs NOI, Valuation & Debt Sizing',
-            narration: 'Every section in this platform feeds a specific line item in your financial model. Submarket vacancy sets your physical vacancy floor, median income caps your rent growth, and local vendor quotes lock in your operating expense ratio.',
-            bullets: [
-              'Demographics & Rents govern Top-Line Effective Gross Income (EGI).',
-              'Taxes, Crime & Vendor Quotes govern Operating Expenses (OpEx).',
-              'Submarket Cap Rates & DSCR govern Maximum Offer Price and Loan Proceeds.'
-            ],
-            formulaBox: 'Max Offer Price = Conservative Year-1 NOI ÷ Verified Submarket Cap Rate'
+            headline: 'Protecting Downside Cash Flow & Exit Valuation',
+            narration: 'Every red flag surfaced in the right-hand Guardrail Monitor translates directly into an underwriting adjustment—either higher vacancy, an upfront CapEx reserve, or a dollar-for-dollar reduction in your maximum offer price.',
+            bullets: ['Adjusts Purchase Price = Year-1 Verified NOI / Closed Comp Cap Rate', 'Ensures Year-1 DSCR clears 1.60x preferred (and 1.25x lender floor)', 'Preserves investor Cash-on-Cash returns across interest rate cycles'],
+            formulaBox: 'Max Offer Price = (Verified Yr-1 NOI / Comp Cap %) - Upfront CapEx'
           }
         ]
       },
       pop: {
         id: 'pop',
         code: '01',
-        title: '01 • Population, Job Growth & Top-5 Employer Concentration',
+        title: 'Population Base & Top-5 Employer Concentration',
         duration: '02:50',
         chapters: [
           {
             title: 'What It Is',
-            headline: 'Measuring Tenant Demand Depth & Economic Diversification',
-            narration: 'Section 01 evaluates total population, 5-year population growth, year-over-year job growth, unemployment, and the Top-5 largest local employers in the submarket.',
-            bullets: [
-              'Minimum Population Target: ≥ 100,000 for institutional liquidity.',
-              'Job Growth Target: ≥ 1.5% YoY with Unemployment ≤ 5.0%.',
-              'Employer Rule: No single employer > 10% of workforce; Top-5 combined ≤ 30%.'
-            ],
-            formulaBox: 'Single Employer Share % = (Employer Local Headcount ÷ Total Metro Labor Force) × 100'
+            headline: 'Measuring Renter Depth & Local Economic Diversification',
+            narration: 'Section 01 evaluates total population, five-year population growth, year-over-year job creation, unemployment, and the Top 5 largest employers in the submarket.',
+            bullets: ['Minimum city or metro population target of 100,000+ residents', 'Positive 5-year population growth and >= 1.5% YoY job growth', 'Logs the Top 5 employers and their percentage of the local workforce'],
+            formulaBox: 'Single Employer <= 10.0%  |  Top-5 Combined Employers <= 30.0%'
           },
           {
-            title: 'Why It Is Important',
-            headline: 'Protecting Occupancy Against Single-Industry Layoffs',
-            narration: 'If a submarket relies heavily on one military base, university, or manufacturing plant, a single corporate downsizing can spike vacancy overnight from 5% to 20%.',
-            bullets: [
-              'Diversified healthcare, logistics, education, and tech bases stabilize rent collections.',
-              'Positive net migration creates organic household formation without relying on concessions.',
-              'Institutional lenders and exit buyers discount small or shrinking towns.'
-            ],
-            formulaBox: 'Concentration Risk Flag triggers automatically if Single > 10% OR Top-5 > 30%'
+            title: 'Why It Matters',
+            headline: 'Avoiding "Company Town" Occupancy Shock',
+            narration: 'If a single military base, hospital system, or manufacturing plant employs more than 10% of the local workforce, one downsizing event can spike submarket vacancy overnight and freeze institutional buyer liquidity when you try to sell.',
+            bullets: ['100,000+ population ensures deep institutional buyer pool at exit', 'Diversified employers insulate collections during sector recessions', 'Strong job growth creates organic household formation and rent demand'],
+            formulaBox: 'Warning Trigger: Single Employer > 10% or Top-5 > 30%'
           },
           {
             title: 'How It Impacts Underwriting',
-            headline: 'Controls Long-Term Vacancy, Rent Growth & Exit Cap Rate',
-            narration: 'In underwriting, strong population and job growth justify a 2.5% to 3.5% annual rent growth assumption and a tighter exit cap rate. If employer concentration fails, you must underwrite higher structural vacancy and a +50 bps wider exit cap rate.',
-            bullets: [
-              'PASS (≥100k pop, ≤10% single emp): Standard 5%–7% stabilized vacancy & 3% rent growth.',
-              'FAIL (<100k pop or >10% single emp): Increase vacancy floor to 8%–10% and widen Exit Cap +50 bps.',
-              'Example: Widening Exit Cap from 6.0% to 6.5% on $600k NOI lowers exit value by $769,000.'
-            ],
-            formulaBox: 'Exit Valuation = Stabilized Exit NOI ÷ (Entry Cap Rate + Exit Spread)'
+            headline: 'Setting Structural Vacancy & Exit Cap Rate Spreads',
+            narration: 'When a market passes all Section 01 checks, you can underwrite standard 5% to 7% stabilized vacancy. If population is below 100,000 or employer concentration breaches 10%, increase baseline vacancy by 200 basis points and add 50 basis points to your Exit Cap Rate.',
+            bullets: ['Sub-100k population -> Add +50 bps conservative exit cap rate buffer', 'Concentrated employer -> Model 8%–10% structural economic vacancy', 'High job growth -> Supports 3% annual organic rent growth in Years 2–5'],
+            formulaBox: 'Exit Valuation = Year-5 NOI / (Entry Cap Rate + 0.50% Spread)'
           }
         ]
       },
       income: {
         id: 'income',
         code: '02',
-        title: '02 • Median Household Income & The 3x Gross Rent Rule',
+        title: 'Median Household Income & The 3x Rent Rule',
         duration: '02:35',
         chapters: [
           {
             title: 'What It Is',
-            headline: 'Testing True Tenant Purchasing Power vs. Asking Rents',
-            narration: 'Section 02 compares Median Household Income, income growth, and poverty rates against your in-place and pro-forma market rents using the institutional 3x Rent-to-Income rule.',
-            bullets: [
-              'Minimum Median HH Income Floor: ≥ $55,000.',
-              'Poverty Rate Ceiling: ≤ 15.0% in the target ZCTA/submarket.',
-              '3x Rent Rule: Tenants must earn at least 3.0x monthly rent (33.3% max rent burden).'
-            ],
-            formulaBox: 'Max Supportable Monthly Rent = Median Household Income ÷ 36'
+            headline: 'Testing True Tenant Purchasing Power',
+            narration: 'Section 02 compares local Median Household Income, income growth, and poverty rates against your in-place and target market rents using the institutional 3x gross income qualification standard.',
+            bullets: ['Minimum Median Household Income target of $55,000+', 'Poverty rate ceiling of <= 15.0% in the target ZIP code', 'Automatically computes Maximum Supportable Monthly Rent (Income / 36)'],
+            formulaBox: '3x Rule Max Monthly Rent = Median Household Income / 36'
           },
           {
-            title: 'Why It Is Important',
-            headline: 'You Cannot Renovate Units Beyond What Local Wages Can Pay',
-            narration: 'A classic value-add mistake is spending $15,000 per unit to push rents to $1,650 when local household income is $48,000. Even if comps exist, your applicant pool will fail income screening.',
-            bullets: [
-              'Ensures renovations achieve actual lease-up velocity without heavy concessions.',
-              'Prevents chronic delinquency, bad debt write-offs, and eviction turnover.',
-              'Confirms real wage growth keeps pace with annual renewal increases.'
-            ],
-            formulaBox: 'Rent-to-Income Ratio % = ((Target Monthly Rent × 12) ÷ Median HH Income) × 100'
+            title: 'Why It Matters',
+            headline: 'Preventing Rent-Burdened Delinquency & Turnover',
+            narration: 'Property management companies require applicants to earn at least three times the monthly rent. If your renovated pro-forma rent exceeds one-third of local median income, your qualified applicant pool shrinks dramatically.',
+            bullets: ['Rent-to-Income <= 30% leaves healthy cushion for utility and inflation spikes', 'Rent-to-Income > 33.3% triggers elevated bad debt and eviction filings', 'Rising YoY wages confirm tenants can absorb future lease renewals'],
+            formulaBox: 'Rent-to-Income Ratio = (Target Monthly Rent x 12) / Median HH Income'
           },
           {
             title: 'How It Impacts Underwriting',
-            headline: 'Caps Pro-Forma Market Rents & Sets Bad Debt Assumptions',
-            narration: 'Whenever pro-forma rent exceeds Income divided by 36, cap your underwritten post-renovation rent at the 3x threshold and increase Bad Debt from 1.0% to 2.5%–3.0% of Gross Potential Rent.',
-            bullets: [
-              'Example: $72,000 Median Income ÷ 36 = $2,000/mo maximum supportable rent.',
-              'If Rent-to-Income > 33.3% (FAIL): Cap pro-forma rent growth and add +1.5% Bad Debt.',
-              'Protects Year-1 Effective Gross Income (EGI) from unattainable rent projections.'
-            ],
-            formulaBox: 'Pro-Forma EGI = GPR × (1 − Physical Vacancy % − Bad Debt %) + Other Income'
+            headline: 'Capping Value-Add Rent Premiums & Bad Debt Reserves',
+            narration: 'Never underwrite post-renovation rents above the 3x Rent Rule cap unless nearby closed comps prove higher-income renter migration. If target rent pushes past 33.3% of median income, add 1.5% to 2.5% Bad Debt loss in Tab 4.',
+            bullets: ['Caps Pro-Forma Market Rent at Income / 36 for workforce assets', 'Adds 1.5%–2.5% Bad Debt deduction when rent burden exceeds 33.3%', 'Protects Effective Gross Income (EGI) from unattainable rent projections'],
+            formulaBox: 'EGI = GPR - Physical Vacancy - Bad Debt + Other Income'
           }
         ]
       },
       housing: {
         id: 'housing',
         code: '03',
-        title: '03 • Housing Supply, New Pipeline & Post-Sale Property Taxes',
+        title: 'Housing Supply, Pipeline & Post-Sale Tax Reset',
         duration: '03:05',
         chapters: [
           {
             title: 'What It Is',
-            headline: 'Auditing Submarket Vacancy, Construction Pipeline & Tax Reassessment',
-            narration: 'Section 03 tracks submarket vacancy, renter-occupied share, new multifamily units under construction, and the local effective property tax rate upon a sale.',
-            bullets: [
-              'Submarket Vacancy Ceiling: < 20.0% (Preferred < 8.0%).',
-              'Renter Pool Target: ≥ 35% renter-occupied households.',
-              'Construction Pipeline Target: ≤ 5.0% of existing housing stock under construction.'
-            ],
-            formulaBox: 'Reassessed Year-1 Taxes = Purchase Price × Local Effective Tax Rate %'
+            headline: 'Auditing Submarket Vacancy, New Construction & Tax Millage',
+            narration: 'Section 03 tracks submarket physical vacancy, renter-occupied household share, new construction units in the pipeline, and the local effective property tax rate.',
+            bullets: ['Submarket vacancy ceiling of < 20.0% (preferred < 10.0%)', 'Renter-occupied share >= 35% and construction pipeline <= 5.0% of stock', 'Calculates the exact dollar jump from Seller T12 taxes to Reassessed taxes'],
+            formulaBox: 'Reassessed Year-1 Tax = Purchase Price x Effective Tax Rate %'
           },
           {
-            title: 'Why It Is Important',
-            headline: 'Property Taxes Are the #1 Underwriting Trap in Multifamily Acquisitions',
-            narration: 'Sellers often hold properties assessed at a fraction of today’s purchase price. The moment you close, the county assessor resets the value to your purchase price—often doubling the tax bill.',
-            bullets: [
-              'A $50,000/yr surprise tax jump destroys $833,000 of property value at a 6% cap rate.',
-              'High construction pipelines (>5%) force Class A properties to offer 6–8 weeks free rent, pushing Class B/C rents down.',
-              'High renter share (≥35%) confirms deep, established apartment demand.'
-            ],
-            formulaBox: 'Value Loss from Unbudgeted Tax Jump = Annual Tax Increase ÷ Cap Rate'
+            title: 'Why It Matters',
+            headline: 'Avoiding the #1 Year-1 Underwriting Trap: Tax Reassessment',
+            narration: 'In most states, buying an apartment community triggers a property tax reassessment at your new acquisition price. Relying on the seller’s old tax bill can wipe out your entire first-year cash flow.',
+            bullets: ['A $50,000 tax jump destroys $833,000 of value at a 6.0% cap rate', 'Heavy new supply (>5% pipeline) forces 1–2 months of free rent concessions', 'High renter share (>=35%) confirms deep cultural acceptance of apartment living'],
+            formulaBox: 'Value Loss from Tax Jump = Annual Tax Increase / Market Cap Rate'
           },
           {
             title: 'How It Impacts Underwriting',
-            headline: 'Automatically Resets Year-1 Taxes & Adjusts Concession Allowances',
-            narration: 'In Tab 4, our underwriting engine automatically calculates Year-1 reassessed taxes using your Purchase Price multiplied by the Effective Tax Rate, and adds concession buffers when construction supply exceeds 5%.',
-            bullets: [
-              'Example: $10,000,000 Purchase × 1.40% Eff. Tax Rate = $140,000 Year-1 Taxes (even if Seller paid $75,000).',
-              'If Pipeline > 5.0%: Underwrite +2.0% Concessions on Year-1 Gross Potential Rent.',
-              'Always verify state-specific commercial assessment ratios (e.g., 40% in TN/GA vs. 100% in TX).'
-            ],
-            formulaBox: 'Tax Impact on NOI = −(Reassessed Year-1 Tax − Seller T12 Tax)'
+            headline: 'Locking In True Year-1 Property Taxes & Concessions',
+            narration: 'Tab 4 automatically feeds your reassessed property tax estimate into the Year-1 Pro-Forma column. If new construction pipeline exceeds 5% of existing inventory, add a 2% concession allowance to Year-1 Gross Potential Rent.',
+            bullets: ['Replaces seller T12 taxes with Purchase Price x Effective Tax Rate', 'Adds 1.5%–2.5% concession haircut if pipeline exceeds 5% of stock', 'Ensures Year-1 NOI reflects true post-closing municipal tax liability'],
+            formulaBox: 'Year-1 Pro-Forma OpEx includes Reassessed Taxes on Day 1'
           }
         ]
       },
       rents: {
         id: 'rents',
         code: '04',
-        title: '04 & 06 • Rent Comps, Loss-to-Lease & Verified Submarket Cap Rates',
-        duration: '02:55',
+        title: 'Rent Comps, Loss-to-Lease & Closed Cap Rates',
+        duration: '02:45',
         chapters: [
           {
             title: 'What It Is',
-            headline: 'Benchmarking In-Place Rents & Closed Comparable Sales Cap Rates',
-            narration: 'Sections 04 and 06 measure the spread between current in-place T12 rents and verified market comp rents, alongside closed multifamily sales cap rates and price per door.',
-            bullets: [
-              'Loss-to-Lease Spread: Difference between Market Comp Rent and Seller In-Place Rent.',
-              'Submarket Cap Rate Floor: ≥ 5.50% (verified from 3+ closed sales comps).',
-              'Expand Card 04 to log closed comps and auto-calculate the true market cap rate.'
-            ],
-            formulaBox: 'Loss-to-Lease % = ((Market Comp Rent − In-Place Rent) ÷ In-Place Rent) × 100'
+            headline: 'Benchmarking In-Place Rents & Verified Sales Comps',
+            narration: 'Sections 04 and 06 compare the property’s current in-place rent against verified market rent comps, while averaging closed sales cap rates and price-per-door across comparable properties.',
+            bullets: ['Measures Loss-to-Lease spread between in-place and market rents', 'Logs 3 to 5 closed multifamily sales comps to auto-average Market Cap Rate', 'Tracks comparable Price Per Door to benchmark replacement cost'],
+            formulaBox: 'Loss-to-Lease % = (Market Comp Rent - In-Place Rent) / In-Place Rent'
           },
           {
-            title: 'Why It Is Important',
-            headline: 'Never Value a Deal Using Broker Cap Rates or Unverified Rent Projections',
-            narration: 'Brokers frequently advertise a 6.5% "pro-forma cap rate" that only exists if you raise rents 25% and cut expenses. Logging actual closed sales comps anchors your valuation to reality.',
-            bullets: [
-              'Separates true organic Loss-to-Lease from renovation-dependent rent premiums.',
-              'Prevents buying at a 4.75% going-in cap rate when debt costs 6.25% (negative leverage).',
-              'Establishes an objective basis-per-door comparison against replacement cost.'
-            ],
-            formulaBox: 'Positive Leverage Rule: Going-In / Year-1 Cap Rate > Debt Interest Rate'
+            title: 'Why It Matters',
+            headline: 'Anchoring Valuation in Closed Transactions, Not Broker Hopes',
+            narration: 'Brokers often advertise a "pro-forma cap rate" that assumes every unit is already renovated and leased at peak rents. True market value is dictated by what buyers actually paid for closed comps in the past 6 to 12 months.',
+            bullets: ['Closed comp cap rates prevent overpaying in compressing or expanding markets', 'Organic Loss-to-Lease (8%–15%) offers low-CapEx mark-to-market upside', 'Price/Door below replacement cost provides strong downside margin of safety'],
+            formulaBox: 'Verified Submarket Cap = Average of 3+ Closed Sales Comps'
           },
           {
             title: 'How It Impacts Underwriting',
-            headline: 'Determines Year-1 GPR Upside & Maximum Supportable Purchase Price',
-            narration: 'In-place rent drives your Seller T12 baseline, while verified market comp rent drives your Year-1 stabilized GPR. Meanwhile, the average closed sales cap rate sets your valuation benchmark.',
-            bullets: [
-              'Example: $1,250 In-Place vs. $1,425 Market Comp = +$175/mo/unit ($2,100/yr/unit upside).',
-              'On 80 units, capturing $175/mo adds $168,000 in annual GPR ($2.8M value at a 6% cap).',
-              'If Submarket Cap < 5.50% (FAIL): Deal requires heavy value-add Yield-on-Cost ≥ 7.25%.'
-            ],
-            formulaBox: 'Implied Market Value = Stabilized NOI ÷ Average Closed Comp Cap Rate'
+            headline: 'Determining Going-In Yield & Maximum Purchase Price',
+            narration: 'Divide your verified Year-1 NOI by the closed-comp Submarket Cap Rate to establish your ceiling purchase price. Always verify positive leverage—your Going-In or Year-1 Cap Rate should exceed your debt interest rate.',
+            bullets: ['Max Supportable Price = Year-1 NOI / Submarket Comp Cap Rate', 'Positive Leverage Check: Year-1 Cap Rate > Loan Interest Rate', 'Phases Loss-to-Lease capture over 12–24 months as leases expire'],
+            formulaBox: 'Positive Leverage: Going-In / Year-1 Cap Rate > Debt Rate %'
           }
         ]
       },
       crime: {
         id: 'crime',
         code: '05',
-        title: '05 • Crime Indices, School Ratings & Friday/Saturday Night Audits',
+        title: 'Crime Indices, Schools & Night Audit Protocol',
         duration: '02:25',
         chapters: [
           {
             title: 'What It Is',
-            headline: 'Evaluating Neighborhood Safety, School Quality & After-Hours Reality',
-            narration: 'Section 05 benchmarks violent and property crime indices against the US average of 100, logs assigned school ratings, and scores a physical Friday or Saturday night drive-through audit.',
-            bullets: [
-              'Violent Crime Target: ≤ 115 (where 100 = U.S. National Average).',
-              'Property Crime Target: ≤ 125 (100 = U.S. National Average).',
-              'Night Audit Protocol: Drive the property Fri/Sat between 9 PM and 11 PM.'
-            ],
-            formulaBox: 'Crime Index Benchmark: 100 = US Average | >145 = High Risk Insurance & Turnover'
+            headline: 'Quantifying Neighborhood Safety & Evening Site Activity',
+            narration: 'Section 05 pairs objective FBI and SpotCrime violent and property crime indices (where 100 equals the U.S. national average) with local school ratings and a mandatory Friday or Saturday night site audit.',
+            bullets: ['Violent Crime Index target <= 115; Property Crime Index target <= 125', 'School rating target >= 6.0 / 10 for stronger family tenant retention', 'Night Audit score (1–5) from driving the property between 9 PM and 11 PM'],
+            formulaBox: '100 = U.S. National Crime Average (Lower Score = Safer Submarket)'
           },
           {
-            title: 'Why It Is Important',
-            headline: 'High Crime Silently Destroys NOI Through Turnover, Insurance & Concessions',
-            narration: 'Properties look peaceful on a Tuesday morning broker tour. Driving the asset on a Friday night reveals true tenant demographics, lighting blind spots, and unauthorized loitering.',
-            bullets: [
-              'High-crime zip codes face 25%–40% higher commercial property & liability insurance.',
-              'Good families leave properties with poor safety, driving annual turnover above 60%.',
-              'Broken exterior lighting and open gates create immediate premises-liability exposure.'
-            ],
-            formulaBox: 'Turnover Cost Impact = Extra Turns/Yr × ($2,500 Make-Ready + 1 Mo Vacancy)'
+            title: 'Why It Matters',
+            headline: 'Uncovering Hidden Occupancy & Insurance Risks',
+            narration: 'Daytime broker tours are staged. Driving the asset at 10 PM on a Friday reveals broken exterior lighting, loitering, abandoned vehicles, and whether the parking lot actually matches the occupancy claimed on the rent roll.',
+            bullets: ['High crime drives carrier non-renewals and steep property insurance hikes', 'Evening parking lot count verifies real physical occupancy vs. paper rent roll', 'Safe, well-lit communities enjoy lower turn costs and longer resident tenure'],
+            formulaBox: 'Night Audit Rule: Count Occupied Cars vs. Reported Occupied Units'
           },
           {
             title: 'How It Impacts Underwriting',
-            headline: 'Adds Security Patrol Budgets, Insurance Buffers & Turnover Reserves',
-            narration: 'Whenever Violent Crime exceeds 115 or your Night Audit scores below 3.5 out of 5, you must underwrite dedicated night patrol, cloud cameras, LED lighting CapEx, and higher turnover.',
-            bullets: [
-              'If Violent Crime > 120: Add $150–$300/unit/yr for courtesy patrol & camera monitoring.',
-              'Budget $15,000–$35,000 in Upfront CapEx for perimeter LEDs, fencing, and access gates.',
-              'Increase Insurance Pro-Forma adjustment from +15% to +25% over Seller T12.'
-            ],
-            formulaBox: 'Security OpEx Adjustment = Units × $200/yr + Upfront LED/Camera CapEx'
+            headline: 'Budgeting Security Patrols, Insurance & LED/Camera CapEx',
+            narration: 'If Violent Crime exceeds 115 or the Night Audit flags lighting gaps, add $150 to $300 per unit per year for courtesy patrol in Tab 2, add a 10% insurance buffer, and include exterior LED and camera CapEx in Tab 3.',
+            bullets: ['Crime > 115 -> Add $150–$300/unit/yr Courtesy Patrol in Vendor Costs', 'Include upfront CapEx for LED site lighting, fencing, and cloud cameras', 'Underwrite +15% insurance increase over seller T12 policy'],
+            formulaBox: 'Security OpEx Adjustment = Units x $200/yr + Camera/LED CapEx'
           }
         ]
       },
       physical: {
         id: 'physical',
         code: '07',
-        title: '07 • Physical Due Diligence & Structural Deal-Killers',
-        duration: '03:10',
+        title: 'Physical Due Diligence & MEP Deal-Killers',
+        duration: '03:00',
         chapters: [
           {
             title: 'What It Is',
-            headline: 'Screening Mechanical, Electrical, Plumbing (MEP) & Environmental Deal-Killers',
-            narration: 'Section 07 audits the eight most expensive physical hazards in multifamily acquisitions: aluminum wiring, polybutylene pipes, cast-iron sewers, Federal Pacific panels, foundation settlement, aging roofs, FEMA floodplains, and environmental contamination.',
-            bullets: [
-              'DEAL-KILLERS: Aluminum branch wiring, Polybutylene pipes, Federal Pacific/Zinsco panels.',
-              'HIGH RISK: Cast-iron drain lines, active foundation movement, Zone AE/VE floodplains.',
-              'Every flagged item adds an immediate Upfront CapEx Reserve estimate.'
-            ],
-            formulaBox: 'Total Project Basis = Purchase Price + Closing Costs + Upfront CapEx Reserve'
+            headline: 'Screening Structural, Roof & MEP Insurability Hazards',
+            narration: 'Section 07 is our physical deal-killer checklist covering aluminum branch wiring, polybutylene water supply pipes, Federal Pacific breaker panels, foundation settlement, aging roofs, R-22 HVAC fleets, and FEMA flood zones.',
+            bullets: ['Flags uninsurable MEP systems (Aluminum wire, PB pipes, FPE panels)', 'Assigns realistic upfront CapEx reserve budgets to each flagged item', 'Feeds total CapEx directly into Total Project Cost and Yield-on-Cost'],
+            formulaBox: 'Total Project Cost = Purchase Price + Closing Costs + Upfront CapEx'
           },
           {
-            title: 'Why It Is Important',
-            headline: 'Uninsurable Systems Will Block Agency Debt at the Closing Table',
-            narration: 'Fannie Mae, Freddie Mac, and commercial insurers will flatly refuse to bind coverage on properties with Federal Pacific panels or un-remediated aluminum wiring—killing your loan days before closing.',
-            bullets: [
-              'Full PEX re-piping or electrical panel replacement costs $2,500–$4,500 per unit.',
-              'FEMA Zone AE flood insurance can add $400–$800/unit/yr in permanent OpEx.',
-              'Camera-scoping sewer lines during due diligence prevents six-figure slab excavations.'
-            ],
-            formulaBox: 'True Yield-on-Cost = Year-1 Pro-Forma NOI ÷ (Purchase Price + Closing + CapEx)'
+            title: 'Why It Matters',
+            headline: 'Preventing Lender & Insurance Rejections at Closing',
+            narration: 'Agency lenders (Fannie Mae and Freddie Mac) and commercial property insurers will refuse to bind coverage—or require immediate full-property remediation escrows—if polybutylene pipes or aluminum wiring are discovered during PCA engineering.',
+            bullets: ['Unbudgeted plumbing or electrical repipes can exceed $1,500–$2,500/door', 'FEMA Zone AE/VE flood policies can add $250+/unit/yr to insurance OpEx', 'Early identification gives you leverage to negotiate a price retrade before hard money'],
+            formulaBox: 'Deal-Killer Alert: Aluminum Wire, Polybutylene Pipes, FPE Panels'
           },
           {
             title: 'How It Impacts Underwriting',
-            headline: 'Increases Total Equity Required & Lowers Effective Purchase Price',
-            narration: 'Any CapEx item checked in Tab 3 flows directly into Total Project Cost in Tab 4, reducing your Cash-on-Cash return and giving you documented justification for a dollar-for-dollar price reduction.',
-            bullets: [
-              'Example: Flagging Polybutylene pipes adds $220,000 to Upfront CapEx.',
-              'At 70% LTV on Purchase Price, 100% of un-financed CapEx comes out of Investor Equity.',
-              'Rule: Demand a purchase price credit equal to 100% of any Deal-Killer remediation.'
-            ],
-            formulaBox: 'Price Retrade Target = Verified Deal-Killer Remediation Cost × 1.10 (Contingency)'
+            headline: 'Dollar-for-Dollar Offer Price Retrades & Equity Sizing',
+            narration: 'Every dollar of required upfront CapEx increases your Total Project Cost and reduces your Cash-on-Cash return. Use the Section 07 CapEx rollup to justify a dollar-for-dollar purchase price reduction or seller closing credit.',
+            bullets: ['Increases Equity Required = Total Project Cost - Loan Amount', 'Lowers Yield-on-Cost = Year-1 NOI / Total Project Cost', 'Provides itemized engineering justification for post-inspection price retrades'],
+            formulaBox: 'Retrade Target = Offer Price - Unbudgeted Deal-Killer CapEx'
           }
         ]
       },
       underwriting: {
         id: 'underwriting',
         code: '08',
-        title: '08 • T12 vs. Year-1 Pro-Forma Underwriting & NOI Calculation',
-        duration: '03:30',
+        title: 'T12 vs. Conservative Year-1 NOI Underwriting',
+        duration: '03:20',
         chapters: [
           {
             title: 'What It Is',
-            headline: 'Normalizing Seller Trailing-12 Financials Into a Conservative Year-1 Pro-Forma',
-            narration: 'Section 08 compares the seller’s actual Trailing-12 operating statement line-by-line against Aquarian Property Group’s conservative Year-1 Pro-Forma budget.',
-            bullets: [
-              'Top Line: Gross Potential Rent minus Vacancy & Bad Debt plus Other Income = EGI.',
-              'Operating Expenses: Taxes, Insurance, Utilities, R&M/Turns, Contract Services, Payroll, Management (4.5%), and Replacement Reserves ($300/unit/yr).',
-              'Bottom Line: Effective Gross Income minus Total Operating Expenses = Net Operating Income (NOI).'
-            ],
-            formulaBox: 'NOI = EGI − (Taxes + Ins + Util + R&M + Contracts + Payroll + Mgmt + Reserves)'
+            headline: 'Translating Seller T12 Statements into Institutional Pro-Forma NOI',
+            narration: 'Section 08 places the seller’s Trailing-12 operating statement side-by-side with Aquarian’s Year-1 Pro-Forma, automatically incorporating reassessed property taxes, local vendor rollups, 4.5% management fees, and $300/unit replacement reserves.',
+            bullets: ['Compares Going-In Cap Rate (T12 NOI) vs. Year-1 Cap Rate (Pro-Forma NOI)', 'Enforces institutional 4.5% management fee and $300/unit/yr reserves', 'Auto-populates Contract Services from your verified Tab 2 vendor quotes'],
+            formulaBox: 'NOI = Effective Gross Income - Operating Expenses - Reserves'
           },
           {
-            title: 'Why It Is Important',
-            headline: 'Sellers Understate Expenses & Omit Replacement Reserves to Inflate NOI',
-            narration: 'Sellers routinely hide capital repairs below the line, self-manage without charging a management fee, and omit the $250–$350/unit replacement reserve that every lender requires.',
-            bullets: [
-              'Always include 4.5%–5.0% third-party management fee even if self-managing initially.',
-              'Always include $300/unit/yr below-the-line Replacement Reserves in NOI.',
-              'Never assume utility expenses drop unless a verified RUBS bill-back is implemented.'
-            ],
-            formulaBox: 'Operating Expense Ratio (OER) = Total Operating Expenses ÷ Effective Gross Income'
+            title: 'Why It Matters',
+            headline: 'Exposing Artificially Inflated Seller NOI',
+            narration: 'Self-managed sellers frequently omit off-site management fees, defer routine maintenance, and carry decades-old tax assessments. Normalizing expenses reveals what the asset will actually net under institutional management.',
+            bullets: ['Prevents buying a "6.5% cap" deal that is really a 4.8% cap after tax reset', 'Ensures maintenance and turn budgets match real local contractor rates', 'Builds lender-ready underwriting that holds up under bank appraisal scrutiny'],
+            formulaBox: 'Expense Ratio Check: Typical Stabilized OpEx = 45% to 55% of EGI'
           },
           {
             title: 'How It Impacts Underwriting',
-            headline: 'Drives Going-In Cap Rate, Year-1 Cap Rate, Yield-on-Cost & Cash-on-Cash',
-            narration: 'Your conservative Year-1 NOI is the single most important number in the entire deal. Dividing Year-1 NOI by Purchase Price gives your Year-1 Cap Rate, while dividing by Total Project Cost gives your Yield-on-Cost.',
-            bullets: [
-              'Going-In Cap Rate = Seller T12 NOI ÷ Purchase Price.',
-              'Year-1 Cap Rate = Aquarian Year-1 Pro-Forma NOI ÷ Purchase Price.',
-              'Cash-on-Cash Return = (Year-1 NOI − Annual Debt Service) ÷ Total Cash Equity Invested.'
-            ],
-            formulaBox: 'Cash-on-Cash % = ((Year-1 NOI − Annual Debt Service) ÷ Total Equity) × 100'
+            headline: 'Driving Valuation, Loan Proceeds & Investor Returns',
+            narration: 'Net Operating Income is the engine of multifamily valuation. Every $10,000 increase in verified annual NOI adds $166,667 in property value at a 6.0% cap rate—and every $10,000 in hidden expenses destroys that exact same value.',
+            bullets: ['Property Value = Year-1 NOI / Submarket Comp Cap Rate', 'Governs maximum DSCR-constrained loan proceeds in Section 10', 'Determines net distributable cash flow after debt service'],
+            formulaBox: 'Value Sensitivity: $10,000 NOI Change = $166,667 Value at 6.0% Cap'
           }
         ]
       },
       services: {
         id: 'services',
         code: '09',
-        title: '09 • Local Vendor Cost Verification (18+ Operating Lines)',
+        title: 'Local Vendor Quotes & Expense Verification',
         duration: '02:20',
         chapters: [
           {
             title: 'What It Is',
-            headline: 'Bottom-Up Expense Verification Across 18 Local Property Services',
-            narration: 'Section 09 is an 18-line local vendor quote directory covering landscaping, trash hauling, pest control, HVAC, plumbing, turns, security, fire safety, pool, elevator, and more.',
-            bullets: [
-              'Replaces generic "per-door rules of thumb" with real local vendor quotes.',
-              'Automatically calculates cost per unit per year and per unit per month.',
-              'Feeds directly into the Contract Services line of your Tab 4 T12 Underwriting model.'
-            ],
-            formulaBox: 'Vendor Per-Unit/Mo = Total Annual Vendor Quotes ÷ (Units × 12)'
+            headline: 'Bottom-Up Expense Budgeting Across 18+ Local Service Lines',
+            narration: 'Section 09 is a dedicated directory of 18+ local property service contracts—from landscaping, trash hauling, and pest control to HVAC maintenance, unit turns, and fire/life safety inspections.',
+            bullets: ['Converts annual vendor quotes into exact $/unit/year and $/unit/month metrics', 'Supports unlimited custom local service lines (e.g., snow removal, boilers)', 'Automatically rolls total verified vendor costs into Tab 4 Contract Services'],
+            formulaBox: 'Per-Unit Monthly Vendor Cost = Total Annual Quotes / Units / 12'
           },
           {
-            title: 'Why It Is Important',
-            headline: 'Vendor Labor, Trash Hauling & Insurance Vary Dramatically by Metro',
-            narration: 'A property with mature oak trees, a swimming pool, an elevator, and city dumpster fees can easily cost $1,200/unit/yr more to operate than a simple garden-style walk-up.',
-            bullets: [
-              'Calling 2–3 local landscapers and trash haulers during due diligence takes 30 minutes and prevents $30k/yr budget misses.',
-              'Locks in assignable service contracts before closing.',
-              'Identifies immediate expense-reduction opportunities where the seller overpaid.'
-            ],
-            formulaBox: 'NOI Gain from Vendor Savings = Annual Contract Savings (100% flows to NOI)'
+            title: 'Why It Matters',
+            headline: 'Eliminating Rule-of-Thumb Expense Guesses',
+            narration: 'Labor, waste hauling, and landscaping costs vary dramatically by metro. Calling three local vendors during due diligence takes two hours and prevents $30,000 to $60,000 in annual operating surprises.',
+            bullets: ['Identifies overpriced seller vendor contracts you can rebid for instant NOI', 'Catches mandatory municipal fire, elevator, or backflow inspection fees', 'Creates a ready-to-execute vendor transition binder before closing day'],
+            formulaBox: 'NOI Upside: Rebidding Bloated Seller Contracts Directly Boosts Value'
           },
           {
             title: 'How It Impacts Underwriting',
-            headline: 'Auto-Populates Pro-Forma Contract Services & Stabilizes OER',
-            narration: 'As soon as you enter annual quotes in Tab 2, the total rolls up automatically into Tab 4’s Contract Services column, keeping your Operating Expense Ratio grounded in real local bids.',
-            bullets: [
-              'Example: $72,000/yr across 18 vendor lines on 80 units = $75/unit/month.',
-              'If Seller T12 showed only $40,000/yr, your model automatically catches the $32,000/yr shortfall.',
-              'Every $10,000 in verified vendor savings adds $166,667 in value at a 6.0% cap rate.'
-            ],
-            formulaBox: 'Pro-Forma Contract Services = Sum of All 18+ Verified Local Vendor Quotes'
+            headline: 'Locking In Accurate Contract Services & R&M Lines',
+            narration: 'When you enter local quotes in Tab 2, the total automatically feeds into the Contract Services line of your Year-1 Pro-Forma in Tab 4, replacing generic per-unit guesses with real local market pricing.',
+            bullets: ['Feeds Tab 4 Contract Services line automatically', 'Improves T12-to-Year-1 expense accuracy for lender underwriting', 'Highlights immediate operational cost-reduction opportunities'],
+            formulaBox: 'Tab 2 Vendor Rollup -> Tab 4 Year-1 Contract Services OpEx'
           }
         ]
       },
       debt: {
         id: 'debt',
         code: '10',
-        title: '10 • Debt Sizing, DSCR & Downside Stress-Testing',
-        duration: '03:00',
+        title: 'Debt Sizing, DSCR Floors & Downside Stress-Testing',
+        duration: '03:10',
         chapters: [
           {
             title: 'What It Is',
-            headline: 'Sizing Senior Debt & Stress-Testing Cash Flow Against Rate & Vacancy Shocks',
-            narration: 'Section 10 models your loan-to-value (LTV), interest rate, amortization schedule, annual debt service, Debt Service Coverage Ratio (DSCR), and downside stress scenarios.',
-            bullets: [
-              'Aquarian Preferred DSCR Target: ≥ 1.60x (Green PASS).',
-              'Agency / Bank Minimum DSCR Floor: ≥ 1.25x (Amber WATCH between 1.25x and 1.59x).',
-              'Stress-Test defaults: +100 bps Interest Rate shock AND +5.0% Vacancy spike.'
-            ],
-            formulaBox: 'DSCR = Year-1 Pro-Forma NOI ÷ Annual Principal & Interest Debt Service'
+            headline: 'Testing Debt Coverage Resilience Under Rate & Vacancy Shocks',
+            narration: 'Section 10 models loan-to-value (LTV), interest rate, amortization, annual debt service, Debt Service Coverage Ratio (DSCR), and Cash-on-Cash return—while stress-testing the deal against simultaneous interest rate spikes and vacancy shocks.',
+            bullets: ['Benchmarks Year-1 DSCR against 1.60x Preferred Target and 1.25x Lender Floor', 'Simulates +100 bps interest rate shock and +5% vacancy shock', 'Calculates required investor equity and net Year-1 Cash-on-Cash yield'],
+            formulaBox: 'DSCR = Year-1 Net Operating Income / Annual Debt Service (P&I)'
           },
           {
-            title: 'Why It Is Important',
-            headline: 'Most Multifamily Deals Are DSCR-Constrained, Not LTV-Constrained',
-            narration: 'Even if a lender advertises 75% LTV, they will size your actual loan so that DSCR stays above 1.25x. If interest rates rise or vacancy spikes, thin DSCR deals quickly turn cash-flow negative.',
-            bullets: [
-              'A 1.60x DSCR means NOI can drop by 37.5% before the property misses a mortgage payment.',
-              'A 1.25x DSCR leaves only a 20% NOI cushion before breakeven.',
-              'Stress-testing prevents forced capital calls during lease-up or refinancing.'
-            ],
-            formulaBox: 'Breakeven Occupancy % = (Operating Expenses + Annual Debt Service) ÷ Gross Potential Rent'
+            title: 'Why It Matters',
+            headline: 'Surviving Rate Volatility & Refinance Windows',
+            narration: 'Real estate investors rarely lose properties because of minor operational hiccups—they lose properties when over-leveraged debt collides with higher interest rates or temporary occupancy dips. A 1.60x DSCR gives you a wide safety cushion.',
+            bullets: ['1.60x DSCR means NOI can drop 37.5% before cash flow turns negative', 'Lenders size loans to the lesser of Max LTV or Minimum 1.25x DSCR', 'Stress-testing prevents bridge-loan maturity traps'],
+            formulaBox: 'Breakeven Occupancy = (Operating Expenses + Debt Service) / GPR'
           },
           {
             title: 'How It Impacts Underwriting',
-            headline: 'Sets Maximum Loan Proceeds, Required Equity & Offer Price Ceiling',
-            narration: 'If your Year-1 DSCR drops below 1.25x—or if your stressed DSCR falls below 1.20x—you must either lower your LTV (bring more equity) or reduce your purchase price until debt service is safely covered.',
-            bullets: [
-              'Example: $600,000 NOI ÷ 1.60x Target DSCR = $375,000 max annual debt service.',
-              'At 6.25% interest / 30-yr amort, $375,000/yr supports a ~$5.07M loan.',
-              'If Stressed DSCR fails (<1.20x), reduce offer price until Base DSCR clears 1.50x–1.60x.'
-            ],
-            formulaBox: 'Max Supportable Annual Debt Service = Year-1 NOI ÷ Target DSCR (1.60x)'
+            headline: 'Sizing Conservative Leverage & Offer Price Discipline',
+            narration: 'If your base Year-1 DSCR drops below 1.25x—or if stressed DSCR falls below 1.20x—you must either lower your LTV (bringing more equity) or reduce your purchase price until the property safely covers its debt.',
+            bullets: ['DSCR < 1.25x -> Reduce LTV or lower Offer Price to restore coverage', 'Cash-on-Cash target >= 8.0% on stabilized Year-1 cash flow', 'Ensures durable positive cash flow from Day 1 of ownership'],
+            formulaBox: 'Cash-on-Cash % = (Year-1 NOI - Annual Debt Service) / Total Equity'
           }
         ]
       }
     };
-
-    // =========================================================================
-    // 2. DEFAULT STATE & STORAGE
-    // =========================================================================
-    const STORAGE_KEY = 'apg_multifamily_research_v3';
-
-    const DEFAULT_SERVICES = [
-      { id: 'landscaping', name: 'Landscaping & Grounds', category: 'Contract Services', vendor: '', annualCost: '', notes: 'Weekly mow, mulch & seasonal color' },
-      { id: 'trash', name: 'Trash Hauling & Valet', category: 'Utilities / Contract', vendor: '', annualCost: '', notes: 'Dumpster pull + doorstep valet' },
-      { id: 'pest', name: 'Pest & Termite Control', category: 'Contract Services', vendor: '', annualCost: '', notes: 'Monthly interior/exterior treatment' },
-      { id: 'hvac', name: 'HVAC Preventive & Repair', category: 'Repairs & Maint.', vendor: '', annualCost: '', notes: 'Filter swaps, condenser & coil service' },
-      { id: 'plumbing', name: 'Plumbing & Drain Service', category: 'Repairs & Maint.', vendor: '', annualCost: '', notes: 'Hydro-jetting, water heaters, leaks' },
-      { id: 'electrical', name: 'Electrical & Lighting', category: 'Repairs & Maint.', vendor: '', annualCost: '', notes: 'Exterior LED, panels, common area' },
-      { id: 'roofing', name: 'Roof & Gutter Maintenance', category: 'Repairs & Maint.', vendor: '', annualCost: '', notes: 'Bi-annual gutter clean & flashing seal' },
-      { id: 'turns', name: 'Unit Turn / Make-Ready', category: 'Turnover', vendor: '', annualCost: '', notes: 'Paint, deep clean & resurface' },
-      { id: 'carpet', name: 'Carpet & LVP Flooring', category: 'Turnover', vendor: '', annualCost: '', notes: 'Unit plank upgrades & carpet clean' },
-      { id: 'appliances', name: 'Appliance Parts & Repair', category: 'Repairs & Maint.', vendor: '', annualCost: '', notes: 'Refrigerator, range, dishwasher, W/D' },
-      { id: 'security', name: 'Security Patrol & Cameras', category: 'Security', vendor: '', annualCost: '', notes: 'Night patrol & cloud NVR monitoring' },
-      { id: 'gates', name: 'Access Gates & Intercoms', category: 'Contract Services', vendor: '', annualCost: '', notes: 'Entry callbox & gate motor PM' },
-      { id: 'fire', name: 'Fire & Life Safety', category: 'Contract Services', vendor: '', annualCost: '', notes: 'Extinguishers, alarms & sprinkler tag' },
-      { id: 'pool', name: 'Pool & Amenity Service', category: 'Contract Services', vendor: '', annualCost: '', notes: 'Chemicals, cleaning & health permit' },
-      { id: 'elevator', name: 'Elevator Maintenance', category: 'Contract Services', vendor: '', annualCost: '', notes: 'Monthly inspection & state cert' },
-      { id: 'trees', name: 'Tree Trimming & Arborist', category: 'Contract Services', vendor: '', annualCost: '', notes: 'Deadwood removal & storm clearance' },
-      { id: 'towing', name: 'Parking Enforcement / Tow', category: 'Operations', vendor: '', annualCost: '', notes: 'Permit decals & unauthorized tow' },
-      { id: 'cleaning', name: 'Common Area Janitorial', category: 'Contract Services', vendor: '', annualCost: '', notes: 'Clubhouse, laundry & breezeways' }
-    ];
-
-    const PHYSICAL_ITEMS = [
-      { id: 'aluminumWiring', label: 'Aluminum Branch Wiring', severity: 'DEAL-KILLER', desc: 'Single-strand aluminum wiring without COPALUM/AlumiConn remediation spikes insurance or blocks agency debt.', capexDefault: 150000 },
-      { id: 'polyPipes', label: 'Polybutylene (PB) Plumbing', severity: 'DEAL-KILLER', desc: 'Grey PB supply lines prone to sudden rupture; requires full PEX re-pipe budget.', capexDefault: 220000 },
-      { id: 'castIronSewer', label: 'Deteriorated Cast-Iron Sewer Lines', severity: 'HIGH RISK', desc: '1960s–1970s under-slab cast iron requires camera scoping prior to hard earnest money.', capexDefault: 125000 },
-      { id: 'stabLokPanels', label: 'Federal Pacific / Zinsco Electrical Panels', severity: 'DEAL-KILLER', desc: 'Fire hazard breaker panels rejected by commercial property insurers.', capexDefault: 95000 },
-      { id: 'foundationShift', label: 'Active Foundation / Structural Settlement', severity: 'HIGH RISK', desc: 'Expansive clay soils, stair-step brick cracking, or sagging balconies.', capexDefault: 140000 },
-      { id: 'agingRoof', label: 'Roof Remaining Useful Life < 5 Years', severity: 'MODERATE', desc: 'Granule loss, ponding on flat roofs, or active interior ceiling staining.', capexDefault: 180000 },
-      { id: 'floodZone', label: 'FEMA 100-Year Floodplain (Zone AE / VE)', severity: 'HIGH RISK', desc: 'Requires mandatory flood insurance and elevates lender reserve requirements.', capexDefault: 45000 },
-      { id: 'environmental', label: 'Environmental / UST / Asbestos / Lead', severity: 'HIGH RISK', desc: 'Phase I ESA recognized environmental condition (dry cleaner, gas station, or friable ACM).', capexDefault: 75000 }
-    ];
-
-    const RESEARCH_PORTALS = [
-      { cat: 'Demographics & Jobs', name: 'U.S. Census Bureau Data', url: (q) => `https://data.census.gov/all?q=${q}`, desc: 'ACS 5-year population, income, tenure & housing stock.' },
-      { cat: 'Demographics & Jobs', name: 'BLS Local Area Unemployment', url: (q) => `https://www.bls.gov/lau/`, desc: 'County and metro employment and labor force trends.' },
-      { cat: 'Demographics & Jobs', name: 'Census OnTheMap (LEHD)', url: (q) => `https://onthemap.ces.census.gov/`, desc: 'Inflow/outflow commuter patterns and workplace concentration.' },
-      { cat: 'Demographics & Jobs', name: 'FRED Economic Data (St. Louis Fed)', url: (q) => `https://fred.stlouisfed.org/searchresults/?st=${q}`, desc: 'Metro GDP, per-capita income, and building permits.' },
-      { cat: 'Demographics & Jobs', name: 'DataUSA Local Economy', url: (q) => `https://datausa.io/search/?q=${q}`, desc: 'Major employers, industry mix, and university enrollment.' },
-      { cat: 'Demographics & Jobs', name: 'Chamber of Commerce / EDC', url: (q) => `https://www.google.com/search?q=${q}+largest+employers+economic+development`, desc: 'Top-5 local employer headcount and corporate relocations.' },
-      { cat: 'Rents & Housing Supply', name: 'HUD Fair Market Rents (FMR)', url: (q) => `https://www.huduser.gov/portal/datasets/fmr.html`, desc: 'Small Area FMR benchmarks by ZIP code and bedroom count.' },
-      { cat: 'Rents & Housing Supply', name: 'RentCast Market Data', url: (q) => `https://www.rentcast.io/`, desc: 'Submarket rent comps, days on market, and rent trends.' },
-      { cat: 'Rents & Housing Supply', name: 'Apartments.com Submarket Comps', url: (q) => `https://www.apartments.com/`, desc: 'Active asking rents, concessions (free weeks), and occupancy.' },
-      { cat: 'Rents & Housing Supply', name: 'Zillow Rental Manager Comps', url: (q) => `https://www.zillow.com/rental-manager/price-my-rental/`, desc: 'Unit-level rent estimates and neighborhood inventory.' },
-      { cat: 'Rents & Housing Supply', name: 'Apartment List Rent Estimates', url: (q) => `https://www.apartmentlist.com/research/category/data-rent-estimates`, desc: 'Monthly metro rent growth and vacancy index.' },
-      { cat: 'Rents & Housing Supply', name: 'HUD Multifamily Building Permits', url: (q) => `https://socds.huduser.gov/permits/`, desc: '5+ unit multifamily permits issued to track future supply.' },
-      { cat: 'Sales Comps & Valuation', name: 'Crexi Multifamily Sales & Comps', url: (q) => `https://www.crexi.com/properties?types=Multifamily`, desc: 'Active listings, cap rates, and closed sales comparables.' },
-      { cat: 'Sales Comps & Valuation', name: 'LoopNet Multifamily Market', url: (q) => `https://www.loopnet.com/search/multifamily-properties/for-sale/`, desc: 'Broker OMs, price/door benchmarks, and submarket cap rates.' },
-      { cat: 'Sales Comps & Valuation', name: 'CoStar / Reonomy Property Lookup', url: (q) => `https://www.costar.com/`, desc: 'Institutional sales comps, deed history, and debt maturity.' },
-      { cat: 'Sales Comps & Valuation', name: 'CBRE Cap Rate Survey', url: (q) => `https://www.cbre.com/insights`, desc: 'Semi-annual Class A/B/C multifamily cap rate spreads.' },
-      { cat: 'Sales Comps & Valuation', name: 'Marcus & Millichap Research', url: (q) => `https://www.marcusmillichap.com/research`, desc: 'Metro multifamily investment forecasts and submarket briefs.' },
-      { cat: 'Taxes, Zoning & Deeds', name: 'County Tax Assessor Search', url: (q) => `https://www.google.com/search?q=${q}+county+tax+assessor+property+search`, desc: 'Parcel millage rates, assessed value, and post-sale rules.' },
-      { cat: 'Taxes, Zoning & Deeds', name: 'County Register of Deeds', url: (q) => `https://www.google.com/search?q=${q}+county+register+of+deeds+search`, desc: 'Verify prior transfer price, mortgages, and easements.' },
-      { cat: 'Taxes, Zoning & Deeds', name: 'Municipal GIS & Zoning Map', url: (q) => `https://www.google.com/search?q=${q}+GIS+zoning+map+multifamily`, desc: 'Verify density limits, legal conforming status & overlays.' },
-      { cat: 'Taxes, Zoning & Deeds', name: 'NETR Online Public Records', url: (q) => `https://publicrecords.netronline.com/`, desc: 'Direct links to every US county assessor, treasurer & GIS.' },
-      { cat: 'Taxes, Zoning & Deeds', name: 'Opportunity Zones Map (HUD)', url: (q) => `https://opportunityzones.hud.gov/resources/map`, desc: 'Check Qualified Opportunity Zone (QOZ) tax census tracts.' },
-      { cat: 'Crime, Schools & Audits', name: 'FBI Crime Data Explorer', url: (q) => `https://cde.ucr.cjis.gov/`, desc: 'Official agency-level violent and property crime rates.' },
-      { cat: 'Crime, Schools & Audits', name: 'SpotCrime Incident Map', url: (q) => `https://spotcrime.com/`, desc: 'Street-level police blotter and recent incident clusters.' },
-      { cat: 'Crime, Schools & Audits', name: 'NeighborhoodScout Crime & Demos', url: (q) => `https://www.neighborhoodscout.com/`, desc: 'Tract-level crime index (100 = US average) and appreciation.' },
-      { cat: 'Crime, Schools & Audits', name: 'City Police Crime Mapping', url: (q) => `https://www.google.com/search?q=${q}+police+department+crime+map`, desc: 'Local PD calls-for-service map around the property.' },
-      { cat: 'Crime, Schools & Audits', name: 'GreatSchools Ratings', url: (q) => `https://www.greatschools.org/`, desc: 'Assigned elementary, middle, and high school scores (1–10).' },
-      { cat: 'Crime, Schools & Audits', name: 'Walk Score / Transit Score', url: (q) => `https://www.walkscore.com/`, desc: 'Walkability, transit access, and retail amenity proximity.' },
-      { cat: 'Environmental & Hazards', name: 'FEMA Flood Map Service Center', url: (q) => `https://msc.fema.gov/portal/search`, desc: 'Official Flood Insurance Rate Map (FIRM) by address.' },
-      { cat: 'Environmental & Hazards', name: 'EPA Envirofacts / Superfund', url: (q) => `https://enviro.epa.gov/`, desc: 'Nearby brownfields, underground storage tanks & EPA sites.' },
-      { cat: 'Environmental & Hazards', name: 'USGS Earthquake & Soil Hazards', url: (q) => `https://earthquake.usgs.gov/hazards/`, desc: 'Seismic zone and geotechnical risk screening.' },
-      { cat: 'Environmental & Hazards', name: 'First Street Risk Factor', url: (q) => `https://riskfactor.com/`, desc: 'Flood, wildfire, wind, and extreme heat insurance risk.' },
-      { cat: 'Utilities, Debt & Insurance', name: 'EIA State Electricity & Gas Rates', url: (q) => `https://www.eia.gov/electricity/state/`, desc: 'Commercial & residential utility rate benchmarks.' },
-      { cat: 'Utilities, Debt & Insurance', name: 'Municipal Water & Sewer Rates', url: (q) => `https://www.google.com/search?q=${q}+water+sewer+commercial+multifamily+rates`, desc: 'Verify RUBS sub-metering rules and base meter fees.' },
-      { cat: 'Utilities, Debt & Insurance', name: 'Freddie Mac Optigo Multifamily', url: (q) => `https://mf.freddiemac.com/`, desc: 'Agency small balance & conventional multifamily debt terms.' },
-      { cat: 'Utilities, Debt & Insurance', name: 'Fannie Mae Multifamily', url: (q) => `https://multifamily.fanniemae.com/`, desc: 'DUS lender DSCR, LTV, and green financing guidelines.' },
-      { cat: 'Utilities, Debt & Insurance', name: 'Chatham Financial SOFR / Treasury', url: (q) => `https://www.chathamfinancial.com/technology/us-market-rates`, desc: 'Live 5-Yr, 7-Yr, and 10-Yr Treasury & SOFR forward curves.' },
-      { cat: 'Utilities, Debt & Insurance', name: 'Eviction Lab / State Landlord Laws', url: (q) => `https://evictionlab.org/`, desc: 'Eviction timeline benchmarks and rent-control statutes.' },
-      { cat: 'Utilities, Debt & Insurance', name: 'Google Earth / Street View Audit', url: (q) => `https://earth.google.com/web/search/${q}`, desc: 'Aerial roof condition, parking ratio & neighboring uses.' }
-    ];
 
     function getBlankState() {
       return {
@@ -1416,8 +1299,13 @@
           schoolRating: '',
           nightAuditScore: ''
         },
-        sources: { pop: '', income: '', housing: '', rents: '', crime: '' },
-        customVideoUrls: {},
+        sources: {
+          pop: '',
+          income: '',
+          housing: '',
+          rents: '',
+          crime: ''
+        },
         employers: [
           { name: '', sector: '', employees: '', sharePct: '' },
           { name: '', sector: '', employees: '', sharePct: '' },
@@ -1439,12 +1327,11 @@
         underwriting: {
           units: '',
           purchasePrice: '',
-          closingCostsPct: 2.0,
           capexBudget: '',
           otherIncomeMonthly: '',
           vacancyPctT12: '',
           vacancyPctPf: 7.0,
-          badDebtPctPf: 1.5,
+          badDebtPctPf: 1.0,
           taxesT12: '',
           taxesPf: '',
           insuranceT12: '',
@@ -1459,15 +1346,14 @@
           payrollAdminPf: '',
           mgmtFeePctPf: 4.5,
           reservesPerUnit: 300,
-          exitCapRate: ''
+          closingCostsPct: 2.0
         },
         debt: {
           ltvPct: 70,
           interestRate: 6.25,
           amortYears: 30,
-          ioMonths: 0,
           stressRateShockBps: 100,
-          stressVacancyShockPct: 5.0
+          stressVacancyShockPct: 5
         },
         thresholds: {
           minPop: 100000,
@@ -1483,35 +1369,38 @@
           minDscrFloor: 1.25,
           minCoc: 8.0
         },
+        customVideoUrls: {},
         savedComparisons: []
       };
     }
 
-    let appState = loadState();
-
     function loadState() {
+      const blank = getBlankState();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return getBlankState();
+        if (!raw) return blank;
         const parsed = JSON.parse(raw);
-        const base = getBlankState();
         return {
-          ...base,
+          ...blank,
           ...parsed,
-          metrics: { ...base.metrics, ...(parsed.metrics || {}) },
-          sources: { ...base.sources, ...(parsed.sources || {}) },
-          customVideoUrls: { ...base.customVideoUrls, ...(parsed.customVideoUrls || {}) },
-          physical: { ...base.physical, ...(parsed.physical || {}) },
-          underwriting: { ...base.underwriting, ...(parsed.underwriting || {}) },
-          debt: { ...base.debt, ...(parsed.debt || {}) },
-          thresholds: { ...base.thresholds, ...(parsed.thresholds || {}) },
-          employers: Array.isArray(parsed.employers) && parsed.employers.length === 5 ? parsed.employers : base.employers,
-          submarketComps: Array.isArray(parsed.submarketComps) && parsed.submarketComps.length ? parsed.submarketComps : base.submarketComps,
-          services: Array.isArray(parsed.services) && parsed.services.length ? parsed.services : base.services,
+          metrics: { ...blank.metrics, ...(parsed.metrics || {}) },
+          sources: { ...blank.sources, ...(parsed.sources || {}) },
+          employers: Array.isArray(parsed.employers) && parsed.employers.length ? parsed.employers : blank.employers,
+          submarketComps: Array.isArray(parsed.submarketComps) && parsed.submarketComps.length ? parsed.submarketComps : blank.submarketComps,
+          services: Array.isArray(parsed.services) && parsed.services.length ? parsed.services : blank.services,
+          physical: {
+            flags: { ...(parsed.physical?.flags || {}) },
+            capexItems: { ...(parsed.physical?.capexItems || {}) },
+            notes: parsed.physical?.notes || ''
+          },
+          underwriting: { ...blank.underwriting, ...(parsed.underwriting || {}) },
+          debt: { ...blank.debt, ...(parsed.debt || {}) },
+          thresholds: { ...blank.thresholds, ...(parsed.thresholds || {}) },
+          customVideoUrls: { ...(parsed.customVideoUrls || {}) },
           savedComparisons: Array.isArray(parsed.savedComparisons) ? parsed.savedComparisons : []
         };
       } catch (e) {
-        return getBlankState();
+        return blank;
       }
     }
 
@@ -1521,14 +1410,134 @@
       } catch (e) {}
     }
 
+    let appState = loadState();
+
     // =========================================================================
-    // 3. INTERACTIVE TRAINING VIDEO PLAYER ENGINE
+    // 3. INTERACTIVE TRAINING VIDEO PLAYER ENGINE (HUMAN NEURAL TTS)
     // =========================================================================
     let activeTvModuleId = 'overview';
     let activeTvChapter = 0;
     let tvIsPlaying = false;
     let tvVoiceEnabled = true;
+    let tvVoiceName = 'Sulafat';
     let tvAutoAdvanceTimer = null;
+    let tvActiveAudio = null;
+    let tvSpeakRequestId = 0;
+    const tvAudioCache = {};
+
+    function base64ToArrayBuffer(base64) {
+      const binaryString = atob(base64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    function pcmToWav(pcm16, sampleRate) {
+      const numChannels = 1;
+      const byteRate = sampleRate * numChannels * 2;
+      const blockAlign = numChannels * 2;
+      const dataSize = pcm16.byteLength;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+
+      function writeStr(offset, str) {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      }
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      const pcmBytes = new Uint8Array(pcm16.buffer);
+      new Uint8Array(buffer, 44).set(pcmBytes);
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    async function fetchHumanNarrationAudio(cacheKey, scriptText, voiceName) {
+      if (tvAudioCache[cacheKey]) return tvAudioCache[cacheKey];
+
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{
+          parts: [{ text: `Read clearly, warmly, and at a natural conversational pace like an experienced real estate private equity instructor explaining a concept to a colleague: ${scriptText}` }]
+        }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: voiceName || 'Sulafat' }
+            }
+          }
+        },
+        model: "gemini-2.5-flash-preview-tts"
+      };
+
+      let delay = 1000;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error('TTS request throttled');
+          const result = await response.json();
+          const part = result?.candidates?.[0]?.content?.parts?.[0];
+          const audioData = part?.inlineData?.data;
+          const mimeType = part?.inlineData?.mimeType;
+
+          if (audioData && mimeType && mimeType.startsWith('audio/')) {
+            const rateMatch = mimeType.match(/rate=(\d+)/);
+            const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+            const pcmData = base64ToArrayBuffer(audioData);
+            const pcm16 = new Int16Array(pcmData);
+            const wavBlob = pcmToWav(pcm16, sampleRate);
+            const audioUrl = URL.createObjectURL(wavBlob);
+            tvAudioCache[cacheKey] = audioUrl;
+            return audioUrl;
+          }
+          break;
+        } catch (err) {
+          if (attempt === 3) break;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+      return null;
+    }
+
+    function stopCurrentNarration() {
+      tvSpeakRequestId++;
+      clearTimeout(tvAutoAdvanceTimer);
+      if (tvActiveAudio) {
+        try {
+          tvActiveAudio.pause();
+          tvActiveAudio.currentTime = 0;
+        } catch (e) {}
+        tvActiveAudio = null;
+      }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function changeNarratorVoice(newVoice) {
+      tvVoiceName = newVoice || 'Sulafat';
+      if (tvIsPlaying && tvVoiceEnabled) {
+        speakActiveChapter();
+      }
+    }
 
     function playStudioChime() {
       try {
@@ -1553,8 +1562,7 @@
 
     function closeTrainingVideo() {
       tvIsPlaying = false;
-      clearTimeout(tvAutoAdvanceTimer);
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      stopCurrentNarration();
       document.getElementById('trainingVideoModal').classList.add('hidden');
     }
 
@@ -1568,8 +1576,7 @@
       if (tvIsPlaying) {
         renderTrainingVideoStage(true);
       } else {
-        clearTimeout(tvAutoAdvanceTimer);
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        stopCurrentNarration();
         updateTvControlsUi();
       }
     }
@@ -1583,8 +1590,8 @@
           ? 'px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold cursor-pointer'
           : 'px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold cursor-pointer';
       }
-      if (!tvVoiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-      else if (tvVoiceEnabled && tvIsPlaying) speakActiveChapter();
+      if (!tvVoiceEnabled) stopCurrentNarration();
+      else if (tvIsPlaying) speakActiveChapter();
     }
 
     function scrubTrainingVideo(ev) {
@@ -1594,35 +1601,74 @@
       setTvChapter(ch);
     }
 
-    function speakActiveChapter() {
-      clearTimeout(tvAutoAdvanceTimer);
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    async function speakActiveChapter() {
+      stopCurrentNarration();
       if (!tvIsPlaying) return;
 
+      const reqId = ++tvSpeakRequestId;
       const mod = TRAINING_MODULES[activeTvModuleId];
       const ch = mod.chapters[activeTvChapter];
+      const playBtn = document.getElementById('tvPlayPauseBtn');
 
-      if (tvVoiceEnabled && 'speechSynthesis' in window) {
-        const utter = new SpeechSynthesisUtterance(`${ch.title}. ${ch.headline}. ${ch.narration}`);
-        utter.rate = 1.02;
-        utter.onend = () => {
-          if (tvIsPlaying && activeTvChapter < 2) {
-            tvAutoAdvanceTimer = setTimeout(() => setTvChapter(activeTvChapter + 1), 900);
-          } else if (tvIsPlaying) {
-            tvIsPlaying = false;
-            updateTvControlsUi();
-          }
-        };
-        window.speechSynthesis.speak(utter);
-      } else {
-        tvAutoAdvanceTimer = setTimeout(() => {
-          if (tvIsPlaying && activeTvChapter < 2) setTvChapter(activeTvChapter + 1);
-          else {
-            tvIsPlaying = false;
-            updateTvControlsUi();
-          }
-        }, 7000);
+      if (tvVoiceEnabled) {
+        if (playBtn) playBtn.textContent = '⏳ Loading Studio Voice...';
+        const cacheKey = `${activeTvModuleId}_${activeTvChapter}_${tvVoiceName}`;
+        const scriptText = `${ch.title}. ${ch.headline}. ${ch.narration}`;
+        const audioUrl = await fetchHumanNarrationAudio(cacheKey, scriptText, tvVoiceName);
+
+        if (reqId !== tvSpeakRequestId || !tvIsPlaying) return;
+
+        if (audioUrl) {
+          const audio = new Audio(audioUrl);
+          tvActiveAudio = audio;
+          if (playBtn) playBtn.textContent = '⏸ Pause Lesson';
+          audio.onended = () => {
+            if (reqId !== tvSpeakRequestId) return;
+            if (tvIsPlaying && activeTvChapter < 2) {
+              tvAutoAdvanceTimer = setTimeout(() => setTvChapter(activeTvChapter + 1), 800);
+            } else if (tvIsPlaying) {
+              tvIsPlaying = false;
+              updateTvControlsUi();
+            }
+          };
+          audio.play().catch(() => {
+            if (playBtn) playBtn.textContent = '▶ Play Lesson';
+          });
+          return;
+        }
+
+        // Fallback to best available natural browser voice if offline
+        if (playBtn) playBtn.textContent = '⏸ Pause Lesson';
+        if ('speechSynthesis' in window) {
+          const utter = new SpeechSynthesisUtterance(scriptText);
+          const voices = window.speechSynthesis.getVoices();
+          const naturalVoice = voices.find(v => /Natural|Neural|Google US English|Samantha|Daniel|Ava|Allison/i.test(v.name) && v.lang.startsWith('en'));
+          if (naturalVoice) utter.voice = naturalVoice;
+          utter.rate = 0.98;
+          utter.pitch = 1.0;
+          utter.onend = () => {
+            if (reqId !== tvSpeakRequestId) return;
+            if (tvIsPlaying && activeTvChapter < 2) {
+              tvAutoAdvanceTimer = setTimeout(() => setTvChapter(activeTvChapter + 1), 900);
+            } else if (tvIsPlaying) {
+              tvIsPlaying = false;
+              updateTvControlsUi();
+            }
+          };
+          window.speechSynthesis.speak(utter);
+          return;
+        }
       }
+
+      updateTvControlsUi();
+      tvAutoAdvanceTimer = setTimeout(() => {
+        if (reqId !== tvSpeakRequestId) return;
+        if (tvIsPlaying && activeTvChapter < 2) setTvChapter(activeTvChapter + 1);
+        else {
+          tvIsPlaying = false;
+          updateTvControlsUi();
+        }
+      }, 7000);
     }
 
     function updateTvControlsUi() {
