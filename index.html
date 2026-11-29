@@ -90,6 +90,9 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button onclick="loadSampleDealDemo()" title="Populate a complete 120-unit sample deal for training & demos" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+          <span>Load Sample Deal</span>
+        </button>
         <button onclick="openTrainingVideo('overview')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition flex items-center gap-1.5 shadow-xs cursor-pointer">
           <span>▶ Training Video Tour</span>
         </button>
@@ -163,6 +166,25 @@
 
       <!-- LIVE SUBMISSION FEEDBACK BAR -->
       <div id="locationFeedbackBar" class="hidden rounded-xl px-3.5 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 border"></div>
+
+      <!-- DEAL STAGE & ANALYST SIGN-OFF STRIP -->
+      <div class="pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Deal Pipeline Stage:</span>
+          <select id="inp-dealStage" onchange="updateDealMeta('dealStage', this.value)" class="border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-extrabold bg-slate-50 text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer">
+            <option value="Screening">1. Initial Screening</option>
+            <option value="Underwriting">2. Active Underwriting</option>
+            <option value="LOI Ready">3. LOI Ready / Committee</option>
+            <option value="Due Diligence">4. Under Contract / DD</option>
+            <option value="Passed / Dead">5. Passed / Dead Deal</option>
+          </select>
+          <input id="inp-analystName" type="text" placeholder="Lead Analyst / Partner Name..." oninput="updateDealMeta('analystName', this.value)" class="w-44 sm:w-52 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-medium focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div class="flex items-center gap-2 flex-1 min-w-[220px] max-w-xl">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 shrink-0">IC Note:</span>
+          <input id="inp-dealNote" type="text" placeholder="Quick Investment Committee thesis or retrade note (prints on PDF)..." oninput="updateDealMeta('dealNote', this.value)" class="w-full border border-slate-200 bg-slate-50 rounded-lg px-2.5 py-1 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500" />
+        </div>
+      </div>
     </div>
   </section>
 
@@ -643,6 +665,18 @@
                   <div class="text-[10px] text-slate-500 mt-0.5">Target ≥ 8.0% Cash-on-Cash</div>
                 </div>
               </div>
+
+              <!-- AQUARIAN MAX STRIKE PRICE READOUT -->
+              <div id="strikePriceBox" class="p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/60 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-800">Aquarian Max Strike Price</div>
+                  <div id="lbl-strikePriceSub" class="text-[10px] text-indigo-700">Cap-Rate &amp; 1.60x DSCR Ceiling (Net of CapEx)</div>
+                </div>
+                <div class="text-right">
+                  <div id="lbl-strikePriceVal" class="text-sm font-black text-indigo-950">—</div>
+                  <div id="lbl-strikePriceSpread" class="text-[10px] font-bold text-slate-600">—</div>
+                </div>
+              </div>
             </div>
 
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
@@ -787,9 +821,13 @@
       <!-- Simulated Video Stage / Custom Embed Stage -->
       <div class="p-4 sm:p-5 space-y-4">
         <div id="tvStageContainer" class="relative rounded-2xl overflow-hidden border border-slate-700 bg-gradient-to-br from-slate-950 via-[#03354e] to-slate-900 min-h-[270px] sm:min-h-[320px] flex flex-col justify-between p-5 sm:p-7">
-          <!-- Top Video Overlay Bar -->
+          <!-- Top Video Overlay Bar (Clean Single Control Row) -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div class="flex items-center gap-2">
+              <span id="tvChapterPill" class="px-2.5 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 font-bold">Chapter 1 of 3 • What It Is</span>
+              <span id="tvDurationBadge" class="px-2 py-1 rounded-lg bg-slate-800/90 text-slate-300 font-mono">03:15</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
               <select id="tvVoiceSelect" onchange="changeNarratorVoice(this.value)" title="Select Natural Female American or British Voice" class="bg-slate-800 border border-slate-600 text-slate-100 rounded-lg px-2 py-1 text-[11px] font-bold focus:outline-none focus:border-amber-400 cursor-pointer">
                 <option value="Aoede">American Female (Breezy &amp; Natural)</option>
                 <option value="Sulafat">American Female (Warm &amp; Clear)</option>
@@ -800,17 +838,6 @@
               </select>
               <button onclick="testSpeakerAudio()" title="Play quick audio test" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-amber-300 font-bold cursor-pointer">Test Sound</button>
               <button onclick="toggleVoiceNarration()" id="tvVoiceBtn" class="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold cursor-pointer">🔊 Voice: ON</button>
-            </div>
-            <div class="flex items-center gap-2">
-              <select id="tvVoiceSelect" onchange="changeNarratorVoice(this.value)" title="Select Natural Female American or British Studio Voice" class="bg-slate-800 border border-slate-600 text-slate-100 rounded-lg px-2 py-1 text-[11px] font-bold focus:outline-none focus:border-amber-400 cursor-pointer">
-                <option value="Aoede">American Female (Breezy &amp; Natural)</option>
-                <option value="Sulafat">American Female (Warm &amp; Clear)</option>
-                <option value="Leda">American Female (Friendly &amp; Engaging)</option>
-                <option value="Kore">American Female (Confident &amp; Executive)</option>
-                <option value="Despina">British / Refined Female (Smooth &amp; Poised)</option>
-                <option value="Erinome">British / Refined Female (Clear &amp; Articulate)</option>
-              </select>
-              <button onclick="toggleVoiceNarration()" id="tvVoiceBtn" class="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold cursor-pointer">🔊 Voice Narration: ON</button>
             </div>
           </div>
 
@@ -825,24 +852,24 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
                 <button onclick="togglePlayTrainingVideo()" id="tvPlayPauseBtn" class="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black cursor-pointer">▶ Play Lesson</button>
-                <button onclick="setTvChapter(0)" id="tvChBtn-0" class="tv-ch-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white cursor-pointer">1. What It Is</button>
-                <button onclick="setTvChapter(1)" id="tvChBtn-1" class="tv-ch-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">2. Why It Matters</button>
-                <button onclick="setTvChapter(2)" id="tvChBtn-2" class="tv-ch-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">3. Underwriting Impact</button>
-              </div>
-              <div class="text-[11px] text-slate-400 font-semibold">Aquarian Property Group • Underwriting Academy</div>
+        <!-- Custom Team Video Link Override & Optional Studio TTS Key -->
+        <div class="bg-slate-800/80 rounded-xl border border-slate-700 p-3 space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-1 min-w-[240px]">
+              <span class="text-slate-300 font-bold shrink-0">Optional Team Video URL:</span>
+              <input id="tvCustomUrlInput" type="url" placeholder="Paste Loom, YouTube, or Google Drive training video link for this section..." class="flex-1 bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="saveCustomVideoUrl()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer">Save Link</button>
+              <button onclick="openCustomVideoExternal()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold cursor-pointer">Open External ↗</button>
             </div>
           </div>
-        </div>
-
-        <!-- Custom Team Video Link Override (Loom / YouTube / Google Drive) -->
-        <div class="bg-slate-800/80 rounded-xl border border-slate-700 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-2 flex-1 min-w-[240px]">
-            <span class="text-slate-300 font-bold shrink-0">Optional Team Video URL:</span>
-            <input id="tvCustomUrlInput" type="url" placeholder="Paste Loom, YouTube, or Google Drive training video link for this section..." class="flex-1 bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="saveCustomVideoUrl()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer">Save Link</button>
-            <button onclick="openCustomVideoExternal()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold cursor-pointer">Open External ↗</button>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-700/70">
+            <div class="flex items-center gap-2 flex-1 min-w-[240px]">
+              <span class="text-amber-300 font-bold shrink-0">Optional Studio Voice API Key:</span>
+              <input id="tvStudioKeyInput" type="password" placeholder="Optional Gemini API key for broadcast neural voice (saved locally in browser)..." class="flex-1 bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <button onclick="saveStudioVoiceKey()" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold cursor-pointer">Save Voice Key</button>
           </div>
         </div>
       </div>
@@ -1284,6 +1311,9 @@
     function getBlankState() {
       return {
         scope: 'Property',
+        dealStage: 'Screening',
+        analystName: '',
+        dealNote: '',
         locationLabel: '',
         city: '',
         state: '',
@@ -1380,6 +1410,7 @@
           minCoc: 8.0
         },
         customVideoUrls: {},
+        studioTtsKey: '',
         savedComparisons: []
       };
     }
@@ -1483,8 +1514,9 @@
         ? 'Speak in a natural, warm, articulate British female voice with genuine human warmth, subtle pauses between ideas, and conversational cadence—never robotic'
         : 'Speak in a natural, warm, conversational American female voice like a knowledgeable real estate mentor talking naturally to a colleague, with natural breath pauses and human inflection—never robotic';
 
-      const apiKey = "";
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+      const apiKey = (appState.studioTtsKey || '').trim();
+      if (!apiKey) return null;
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
       const payload = {
         contents: [{
           parts: [{ text: `${accentDirection}: ${scriptText}` }]
@@ -1493,15 +1525,15 @@
           responseModalities: ["AUDIO"],
           speechConfig: {
             voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: voiceName || 'Aoede' }
+              prebuiltVoiceConfig: { voiceName: voiceName || "Aoede" }
             }
           }
         },
         model: "gemini-2.5-flash-preview-tts"
       };
 
-      let delay = 1000;
-      for (let attempt = 0; attempt < 4; attempt++) {
+      let delay = 800;
+      for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const response = await fetch(apiUrl, {
             method: 'POST',
@@ -1526,12 +1558,20 @@
           }
           break;
         } catch (err) {
-          if (attempt === 3) break;
+          if (attempt === 1) break;
           await new Promise(r => setTimeout(r, delay));
           delay *= 2;
         }
       }
       return null;
+    }
+
+    function saveStudioVoiceKey() {
+      const k = (document.getElementById('tvStudioKeyInput')?.value || '').trim();
+      appState.studioTtsKey = k;
+      saveState();
+      showToast(k ? 'Saved Studio Voice API key locally in browser.' : 'Cleared Studio Voice API key.');
+      if (k && tvIsPlaying && tvVoiceEnabled) speakActiveChapter();
     }
 
     function stopCurrentNarration() {
@@ -1593,6 +1633,8 @@
       tvIsPlaying = true;
       document.getElementById('trainingVideoModal').classList.remove('hidden');
       document.getElementById('tvCustomUrlInput').value = appState.customVideoUrls[activeTvModuleId] || '';
+      const keyInp = document.getElementById('tvStudioKeyInput');
+      if (keyInp) keyInp.value = appState.studioTtsKey || '';
       playStudioChime();
       renderTrainingVideoStage(true);
     }
@@ -1730,7 +1772,30 @@
           return;
         }
 
-        // 2. Speak immediately with natural American/British female voice (zero delay on GitHub Pages)
+        // 2. If user saved an optional Studio Voice API Key, fetch neural studio audio
+        if (appState.studioTtsKey) {
+          if (playBtn) playBtn.textContent = '⏳ Loading Studio Voice...';
+          const studioUrl = await fetchHumanNarrationAudio(cacheKey, scriptText, tvVoiceName);
+          if (reqId !== tvSpeakRequestId || !tvIsPlaying) return;
+          if (studioUrl) {
+            const audio = new Audio(studioUrl);
+            tvActiveAudio = audio;
+            if (playBtn) playBtn.textContent = '⏸ Pause Lesson';
+            audio.onended = () => {
+              if (reqId !== tvSpeakRequestId) return;
+              if (tvIsPlaying && activeTvChapter < 2) {
+                tvAutoAdvanceTimer = setTimeout(() => setTvChapter(activeTvChapter + 1), 800);
+              } else if (tvIsPlaying) {
+                tvIsPlaying = false;
+                updateTvControlsUi();
+              }
+            };
+            audio.play().catch(() => speakWithBrowserFemaleVoice(scriptText, reqId));
+            return;
+          }
+        }
+
+        // 3. Speak immediately with natural American/British female voice (zero delay on GitHub Pages)
         const spoke = speakWithBrowserFemaleVoice(scriptText, reqId);
         if (spoke) return;
       }
@@ -1764,8 +1829,10 @@
       const mod = TRAINING_MODULES[activeTvModuleId];
       const ch = mod.chapters[activeTvChapter];
       document.getElementById('tvModalTitle').textContent = mod.title;
-      document.getElementById('tvChapterPill').textContent = `Chapter ${activeTvChapter + 1} of 3 • ${ch.title}`;
-      document.getElementById('tvDurationBadge').textContent = mod.duration;
+      const pillEl = document.getElementById('tvChapterPill');
+      if (pillEl) pillEl.textContent = `Chapter ${activeTvChapter + 1} of 3 • ${ch.title}`;
+      const durEl = document.getElementById('tvDurationBadge');
+      if (durEl) durEl.textContent = mod.duration;
       document.getElementById('tvProgressBar').style.width = `${((activeTvChapter + 1) / 3) * 100}%`;
 
       const badgeColor = activeTvChapter === 0 ? 'bg-sky-500/20 text-sky-300 border-sky-400/40'
@@ -1879,19 +1946,139 @@
       saveState();
     }
 
-    function setLocationFeedback(type, message) {
+    function updateDealMeta(field, val) {
+      appState[field] = val;
+      saveState();
+    }
+
+    function loadSampleDealDemo() {
+      const preservedSaved = appState.savedComparisons || [];
+      const preservedVideos = appState.customVideoUrls || {};
+      const preservedKey = appState.studioTtsKey || '';
+      appState = getBlankState();
+      appState.savedComparisons = preservedSaved;
+      appState.customVideoUrls = preservedVideos;
+      appState.studioTtsKey = preservedKey;
+
+      appState.scope = 'Property';
+      appState.dealStage = 'LOI Ready';
+      appState.analystName = 'Rod / APG Acquisitions';
+      appState.dealNote = '120-Unit 1988 Garden Value-Add; organic $190/mo loss-to-lease; retrade $140k for roof life.';
+      appState.locationLabel = '120-Unit Cumberland Ridge Apts - 4100 Nolensville Pike';
+      appState.city = 'Nashville';
+      appState.state = 'TN';
+      appState.zip = '37211';
+
+      appState.metrics = {
+        population: 689447,
+        popGrowth5Yr: 7.8,
+        jobGrowthYoY: 2.6,
+        unemploymentRate: 3.1,
+        medianIncome: 74200,
+        incomeGrowthYoY: 4.1,
+        povertyRate: 11.4,
+        vacancyRate: 6.4,
+        renterShare: 48.2,
+        pipelineUnitsPct: 3.4,
+        effectiveTaxRate: 1.18,
+        inPlaceRent: 1265,
+        marketRent: 1455,
+        submarketCapRate: 6.15,
+        pricePerDoor: 142500,
+        violentCrimeIdx: 104,
+        propertyCrimeIdx: 116,
+        schoolRating: 6.5,
+        nightAuditScore: 4.0
+      };
+
+      appState.sources = {
+        pop: 'https://data.census.gov/all?q=37211',
+        income: 'https://www.huduser.gov/portal/datasets/fmr.html',
+        housing: 'https://www.padctn.org/',
+        rents: 'https://www.rentcast.io/',
+        crime: 'https://spotcrime.com/'
+      };
+
+      appState.employers = [
+        { name: 'Vanderbilt University Medical Center', sector: 'Healthcare', employees: 28500, sharePct: 4.2 },
+        { name: 'HCA Healthcare HQ', sector: 'Healthcare', employees: 14200, sharePct: 2.1 },
+        { name: 'Nissan North America', sector: 'Manufacturing / Auto', employees: 11000, sharePct: 1.6 },
+        { name: 'Amazon Operations Center', sector: 'Logistics / Tech', employees: 9500, sharePct: 1.4 },
+        { name: 'State of Tennessee / Metro Gov', sector: 'Government', employees: 16800, sharePct: 2.5 }
+      ];
+
+      appState.submarketComps = [
+        { property: 'Harding Trace Apartments', units: 144, yearBuilt: 1986, saleDate: '2026-08', pricePerDoor: 144000, capRate: 6.10 },
+        { property: 'Briley Park Commons', units: 96, yearBuilt: 1991, saleDate: '2026-06', pricePerDoor: 148500, capRate: 6.05 },
+        { property: 'Radnor View Townhomes', units: 112, yearBuilt: 1984, saleDate: '2026-05', pricePerDoor: 136000, capRate: 6.30 }
+      ];
+
+      appState.services.forEach(s => {
+        if (s.id === 'svc_landscaping') { s.vendor = 'Music City Grounds LLC'; s.annualCost = 21600; }
+        if (s.id === 'svc_trash') { s.vendor = 'Republic Waste Commercial'; s.annualCost = 18400; }
+        if (s.id === 'svc_pest') { s.vendor = 'Volunteer Pest & Termite'; s.annualCost = 7200; }
+        if (s.id === 'svc_hvac') { s.vendor = 'Cumberland Mechanical'; s.annualCost = 14400; }
+        if (s.id === 'svc_turns') { s.vendor = 'Apex Turnkey Interiors'; s.annualCost = 36000; }
+        if (s.id === 'svc_fire') { s.vendor = 'Mid-South Life Safety'; s.annualCost = 4800; }
+      });
+
+      appState.physical.flags = { phys_roof: true };
+      appState.physical.capexItems = { phys_roof: 140000 };
+      appState.physical.notes = 'Shingle roofs on Bldgs A–C approx 17 yrs old; budgeted $140k replacement reserve. Copper branch wiring & PVC plumbing verified.';
+
+      appState.underwriting = {
+        units: 120,
+        purchasePrice: 16500000,
+        capexBudget: 140000,
+        otherIncomeMonthly: 4200,
+        vacancyPctT12: 6.5,
+        vacancyPctPf: 7.0,
+        badDebtPctPf: 1.0,
+        taxesT12: 142000,
+        taxesPf: 194700,
+        insuranceT12: 78000,
+        insurancePf: 89700,
+        utilitiesT12: 118000,
+        utilitiesPf: 121540,
+        rmTurnT12: 84000,
+        rmTurnPf: 84000,
+        contractSvcT12: 108000,
+        contractSvcPf: 102400,
+        payrollAdminT12: 162000,
+        payrollAdminPf: 162000,
+        mgmtFeePctPf: 4.5,
+        reservesPerUnit: 300,
+        closingCostsPct: 2.0
+      };
+
+      appState.debt = {
+        ltvPct: 65,
+        interestRate: 6.00,
+        amortYears: 30,
+        stressRateShockBps: 100,
+        stressVacancyShockPct: 5
+      };
+
+      saveState();
+      refreshAll();
+      renderActiveSubTabs();
+      setLocationFeedback('success', 'Loaded 120-Unit Nashville Sample Deal — explore all 9 tabs, Guardrail Monitor flags, Strike Price, and Training Videos.');
+      showToast('Loaded 120-Unit Nashville Value-Add Sample Deal.');
+    }
+
+    function setLocationFeedback(type, msg) {
       const bar = document.getElementById('locationFeedbackBar');
       if (!bar) return;
-      bar.classList.remove('hidden', 'bg-indigo-50', 'border-indigo-200', 'text-indigo-900', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-950', 'bg-amber-50', 'border-amber-300', 'text-amber-950');
+      bar.classList.remove('hidden', 'bg-sky-50', 'border-sky-200', 'text-sky-900', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-950', 'bg-amber-50', 'border-amber-300', 'text-amber-950');
       if (type === 'loading') {
-        bar.classList.add('bg-indigo-50', 'border-indigo-200', 'text-indigo-900');
-        bar.innerHTML = `<div class="flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-600 animate-ping"></span><span>${escapeHtml(message)}</span></div>`;
+        bar.classList.add('bg-sky-50', 'border-sky-200', 'text-sky-900');
+        bar.innerHTML = `<div class="flex items-center gap-2"><span class="inline-block w-2 h-2 rounded-full bg-sky-600 animate-ping"></span><span>${escapeHtml(msg)}</span></div>`;
       } else if (type === 'success') {
         bar.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-950');
-        bar.innerHTML = `<div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold">SYNCED</span><span>${escapeHtml(message)}</span></div><button type="button" onclick="document.getElementById('locationFeedbackBar').classList.add('hidden')" class="text-[11px] text-emerald-700 hover:underline font-bold cursor-pointer">Dismiss</button>`;
-      } else if (type === 'warn') {
+        bar.innerHTML = `<div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold">SYNCED</span><span>${escapeHtml(msg)}</span></div><button type="button" onclick="this.parentElement.classList.add('hidden')" class="text-[11px] font-bold text-emerald-800 hover:underline cursor-pointer">Dismiss</button>`;
+      } else {
         bar.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-950');
-        bar.innerHTML = `<div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold">ACTION NEEDED</span><span>${escapeHtml(message)}</span></div><button type="button" onclick="document.getElementById('locationFeedbackBar').classList.add('hidden')" class="text-[11px] text-amber-800 hover:underline font-bold cursor-pointer">Dismiss</button>`;
+        bar.innerHTML = `<div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold">NOTE</span><span>${escapeHtml(msg)}</span></div><button type="button" onclick="this.parentElement.classList.add('hidden')" class="text-[11px] font-bold text-amber-800 hover:underline cursor-pointer">Dismiss</button>`;
       }
     }
 
@@ -2139,6 +2326,21 @@
       const cashFlowAfterDebt = noiPf - annualDebtService;
       const cocReturn = equityRequired > 0 ? (cashFlowAfterDebt / equityRequired) * 100 : null;
 
+      // Aquarian Max Strike Price (Lesser of Comp-Cap Valuation or 1.60x Preferred DSCR Loan-Implied Ceiling, net of CapEx)
+      const compCap = num(appState.metrics.submarketCapRate);
+      const capPriceCeiling = (noiPf > 0 && compCap && compCap > 0) ? (noiPf / (compCap / 100)) - capexBudget : null;
+      let dscrPriceCeiling = null;
+      if (noiPf > 0 && ltv > 0 && monthlyRate > 0) {
+        const targetDscr = num(appState.thresholds.minDscrPref) || 1.60;
+        const maxAnnualDebt = noiPf / targetDscr;
+        const maxMonthlyDebt = maxAnnualDebt / 12;
+        const maxLoan = maxMonthlyDebt * (Math.pow(1 + monthlyRate, nPayments) - 1) / (monthlyRate * Math.pow(1 + monthlyRate, nPayments));
+        dscrPriceCeiling = (maxLoan / ltv) - capexBudget;
+      }
+      const strikePrice = (capPriceCeiling !== null && dscrPriceCeiling !== null)
+        ? Math.min(capPriceCeiling, dscrPriceCeiling)
+        : (capPriceCeiling !== null ? capPriceCeiling : dscrPriceCeiling);
+
       return {
         units, price, pricePerDoor: units > 0 && price > 0 ? price / units : null,
         gprT12, gprPf, vacPctT12, vacPctPf, badDebtPctPf, egiT12, egiPf,
@@ -2146,7 +2348,8 @@
         rmTurnT12, rmTurnPf, contractSvcT12, contractSvcPf, payrollAdminT12, payrollAdminPf,
         mgmtFeeT12, mgmtFeePf, reservesTotal, opexT12, opexPf, noiT12, noiPf,
         capexBudget, closingCosts, totalProjectCost, goingInCap, yr1Cap, yieldOnCost,
-        loanAmount, annualDebtService, dscr, equityRequired, cashFlowAfterDebt, cocReturn
+        loanAmount, annualDebtService, dscr, equityRequired, cashFlowAfterDebt, cocReturn,
+        strikePrice
       };
     }
 
@@ -2481,7 +2684,7 @@
     // =========================================================================
     function syncInputsFromState() {
       refreshScopeButtons();
-      ['locationLabel', 'city', 'state', 'zip'].forEach(k => {
+      ['locationLabel', 'city', 'state', 'zip', 'dealStage', 'analystName', 'dealNote'].forEach(k => {
         const el = document.getElementById(`inp-${k}`);
         if (el && document.activeElement !== el) el.value = appState[k] || '';
       });
@@ -2542,6 +2745,29 @@
       document.getElementById('lbl-quickCoc').textContent = uw.cocReturn !== null ? `${uw.cocReturn.toFixed(1)}%` : '—';
       document.getElementById('lbl-vendorRollupQuick').textContent = `${fmtCurrency(getVendorRollupAnnual())}/yr`;
 
+      const spValEl = document.getElementById('lbl-strikePriceVal');
+      const spSpreadEl = document.getElementById('lbl-strikePriceSpread');
+      const spBoxEl = document.getElementById('strikePriceBox');
+      if (spValEl && spSpreadEl && spBoxEl) {
+        if (uw.strikePrice !== null && uw.strikePrice > 0) {
+          spValEl.textContent = fmtCurrency(uw.strikePrice);
+          if (uw.price > 0) {
+            const diff = uw.strikePrice - uw.price;
+            spSpreadEl.textContent = diff >= 0 ? `+${fmtCurrency(diff)} below ceiling` : `${fmtCurrency(Math.abs(diff))} over strike`;
+            spBoxEl.className = diff >= 0
+              ? 'p-2.5 rounded-xl border border-emerald-300 bg-emerald-50/70 flex items-center justify-between gap-2'
+              : 'p-2.5 rounded-xl border border-rose-300 bg-rose-50/70 flex items-center justify-between gap-2';
+          } else {
+            spSpreadEl.textContent = uw.units > 0 ? `${fmtCurrency(uw.strikePrice / uw.units)}/door` : 'Enter Ask Price to compare';
+            spBoxEl.className = 'p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/60 flex items-center justify-between gap-2';
+          }
+        } else {
+          spValEl.textContent = '—';
+          spSpreadEl.textContent = 'Needs Yr-1 NOI & Comp Cap';
+          spBoxEl.className = 'p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/60 flex items-center justify-between gap-2';
+        }
+      }
+
       const m = appState.metrics;
       const kpis = [
         { label: 'Population', val: num(m.population) !== null ? fmtInt(num(m.population)) : '—' },
@@ -2562,7 +2788,146 @@
     }
 
     // =========================================================================
-    // 9. TAB NAVIGATION & INLINE EXPANDABLE CARD DRAWERS
+    // 17. TAB 9: VIDEO TRAINING ACADEMY, QUIZ & SOP
+    // =========================================================================
+    const UNDERWRITING_QUIZ = [
+      {
+        q: '1. A 100-unit property has a seller T12 tax bill of $90,000, but you are buying it for $15,000,000 in a county with a 1.20% effective post-sale tax rate. How much does Year-1 tax jump?',
+        options: ['+$0 (taxes stay frozen at seller T12)', '+$90,000/yr (reassessed to $180,000/yr)', '+$18,000/yr'],
+        correct: 1,
+        explanation: '$15,000,000 × 1.20% = $180,000/yr reassessed tax — a +$90,000/yr expense jump that reduces property value by $1.5M at a 6.0% cap rate.'
+      },
+      {
+        q: '2. Local Median Household Income in your target ZIP code is $54,000/yr. Under the institutional 3x Gross Income Rule, what is the maximum monthly rent a typical household qualifies for?',
+        options: ['$1,500 / month ($54,000 ÷ 36)', '$1,800 / month ($54,000 ÷ 30)', '$2,250 / month ($54,000 ÷ 24)'],
+        correct: 0,
+        explanation: '3x monthly rent equals 36x monthly rent per year ($54,000 ÷ 36 = $1,500/mo). Pushing renovated rents above $1,500/mo shrinks your qualified applicant pool.'
+      },
+      {
+        q: '3. During Section 01 market research, you find that a single regional hospital employs 14.5% of the local workforce. What status does the Guardrail Monitor assign?',
+        options: ['PASS (Green) — healthcare is recession-proof', 'WATCH (Amber) — safe up to 20%', 'FAIL (Red) — breaches Aquarian’s 10.0% single-employer ceiling'],
+        correct: 2,
+        explanation: 'Any single employer above 10.0% (or Top-5 combined above 30.0%) triggers a FAIL flag due to company-town occupancy shock risk.'
+      },
+      {
+        q: '4. Your PCA engineer discovers un-remediated Polybutylene (PB) water supply pipes across the property costing $150,000 to repipe. How must this impact your underwriting?',
+        options: ['Ignore it if there are no active leaks today', 'Flag as a Physical Deal-Killer and deduct $150,000 from your Offer Price / add to Upfront CapEx', 'Cover it out of the $300/unit annual replacement reserve'],
+        correct: 1,
+        explanation: 'Polybutylene pipes trigger insurance exclusions and agency loan rejections; full remediation CapEx must be budgeted upfront and retraded from the purchase price.'
+      },
+      {
+        q: '5. Year-1 Pro-Forma NOI is $960,000 and annual P&I debt service is $600,000. What is your DSCR, and does it meet Aquarian’s preferred target?',
+        options: ['1.60x — PASS (Meets Aquarian’s 1.60x Preferred Target)', '1.25x — WATCH (Meets bank floor only)', '0.62x — FAIL'],
+        correct: 0,
+        explanation: '$960,000 ÷ $600,000 = 1.60x DSCR, clearing both the 1.25x lender floor and Aquarian Property Group’s 1.60x preferred coverage standard.'
+      }
+    ];
+
+    const quizAnswers = {};
+    function answerQuizQuestion(qIdx, optIdx) {
+      quizAnswers[qIdx] = optIdx;
+      renderTrainingManualPage();
+    }
+
+    function renderTrainingManualPage() {
+      const box = document.getElementById('manualContainer');
+      if (!box) return;
+      const modulesList = Object.values(TRAINING_MODULES);
+      const answeredCount = Object.keys(quizAnswers).length;
+      const scoreCount = Object.keys(quizAnswers).reduce((s, k) => s + (quizAnswers[k] === UNDERWRITING_QUIZ[k].correct ? 1 : 0), 0);
+
+      box.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 card-shadow space-y-5 text-xs leading-relaxed">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Aquarian Property Group • Underwriting Training Academy</span>
+              <h2 class="text-lg font-extrabold text-slate-900">Section-by-Section Training Videos &amp; Underwriting SOP</h2>
+              <p class="text-xs text-slate-600 mt-0.5">Click any video module below to watch an interactive narrated breakdown of What It Is, Why It Matters, and How It Impacts Underwriting.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openTrainingVideo('overview')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold cursor-pointer">▶ Start Full Video Course</button>
+              <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-[#03354e] text-white font-bold cursor-pointer">Print Manual</button>
+            </div>
+          </div>
+
+          <!-- Video Curriculum Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${modulesList.map(mod => {
+              const hasCustom = !!(appState.customVideoUrls && appState.customVideoUrls[mod.id]);
+              return `
+                <div class="p-4 rounded-2xl border border-slate-200 hover:border-amber-400 bg-slate-50/70 flex flex-col justify-between gap-3 transition-all">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="px-2 py-0.5 rounded bg-[#03354e] text-white text-[10px] font-extrabold">Module ${escapeHtml(mod.code)}</span>
+                      <span class="text-[11px] font-mono text-slate-500">${escapeHtml(mod.duration)}</span>
+                    </div>
+                    <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(mod.title)}</h3>
+                    <p class="text-[11px] text-slate-600 line-clamp-2">${escapeHtml(mod.chapters[0].narration)}</p>
+                  </div>
+                  <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+                    <button onclick="openTrainingVideo('${mod.id}')" class="flex-1 py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition cursor-pointer">▶ Watch Training Video</button>
+                    ${hasCustom ? `<button onclick="openTrainingVideo('${mod.id}')" title="Custom team video attached" class="px-2.5 py-2 rounded-xl bg-indigo-100 text-indigo-800 font-bold text-[10px] cursor-pointer">Team Link ✓</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- 3-Color Guardrail Legend -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200">
+              <div class="font-extrabold text-emerald-900 text-sm">1. Green (PASS)</div>
+              <p class="text-slate-700 mt-1">Metric clears Aquarian Property Group's buy-box standard. Safe to underwrite at standard market assumptions.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200">
+              <div class="font-extrabold text-amber-900 text-sm">2. Amber (WATCH)</div>
+              <p class="text-slate-700 mt-1">Borderline metric (e.g., DSCR between 1.25x and 1.60x). Requires deeper comp verification or conservative stress-testing.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-rose-50/60 border border-rose-200">
+              <div class="font-extrabold text-rose-900 text-sm">3. Red (FAIL)</div>
+              <p class="text-slate-700 mt-1">Breaches buy-box floor/ceiling or triggers a physical deal-killer. Requires a purchase price reduction, seller credit, or pass.</p>
+            </div>
+          </div>
+
+          <!-- Interactive Analyst Certification Case-Study Quiz -->
+          <div class="pt-4 border-t border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Interactive Case-Study Assessment</span>
+                <h3 class="text-base font-extrabold text-slate-900">Aquarian Underwriting Certification Check (5 Questions)</h3>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${scoreCount === 5 ? 'bg-emerald-600 text-white' : 'bg-indigo-100 text-indigo-900'}">Score: ${scoreCount} / 5 (${answeredCount} Answered)</span>
+            </div>
+            <div class="space-y-3">
+              ${UNDERWRITING_QUIZ.map((item, qIdx) => {
+                const picked = quizAnswers[qIdx];
+                return `
+                  <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+                    <div class="font-extrabold text-slate-900 text-xs">${escapeHtml(item.q)}</div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                      ${item.options.map((opt, oIdx) => {
+                        const isPicked = picked === oIdx;
+                        const isRight = item.correct === oIdx;
+                        let btnCls = 'border-slate-300 bg-white text-slate-700 hover:border-indigo-400';
+                        if (picked !== undefined) {
+                          if (isRight) btnCls = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-bold';
+                          else if (isPicked) btnCls = 'border-rose-500 bg-rose-50 text-rose-950 font-bold';
+                        }
+                        return `<button onclick="answerQuizQuestion(${qIdx}, ${oIdx})" class="text-left p-2.5 rounded-lg border text-[11px] transition cursor-pointer ${btnCls}">${escapeHtml(opt)}</button>`;
+                      }).join('')}
+                    </div>
+                    ${picked !== undefined ? `<div class="text-[11px] font-semibold ${picked === item.correct ? 'text-emerald-800' : 'text-rose-800'} pt-1">${picked === item.correct ? '✓ Correct: ' : '✕ Review: '}${escapeHtml(item.explanation)}</div>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 18. LIVE CENSUS API FETCH (2022 ACS + 2017 ACS 5-YR GROWTH AUTO-CALC)
     // =========================================================================
     const expandedCards = {
       pop: false,
@@ -3498,12 +3863,35 @@
         if (povDen > 0) appState.metrics.povertyRate = parseFloat(((povNum / povDen) * 100).toFixed(1));
         if (totUnits > 0) appState.metrics.vacancyRate = parseFloat(((vacUnits / totUnits) * 100).toFixed(1));
         if (occUnits > 0) appState.metrics.renterShare = parseFloat(((renterUnits / occUnits) * 100).toFixed(1));
+
+        // Fetch 2017 ACS 5-Year baseline to auto-compute 5-Year Population & Income Growth %
+        let growthNote = '';
+        try {
+          const url2017 = `https://api.census.gov/data/2017/acs/acs5?get=B01003_001E,B19013_001E&for=zip%20code%20tabulation%20area:${zip}${keyParam}`;
+          const res17 = await fetch(url2017);
+          if (res17.ok) {
+            const data17 = await res17.json();
+            if (data17 && data17.length >= 2) {
+              const pop17 = parseInt(data17[1][0], 10);
+              const inc17 = parseInt(data17[1][1], 10);
+              if (pop > 0 && pop17 > 0) {
+                appState.metrics.popGrowth5Yr = parseFloat((((pop - pop17) / pop17) * 100).toFixed(1));
+              }
+              if (inc > 0 && inc17 > 0) {
+                const annualizedIncGrowth = (Math.pow(inc / inc17, 1 / 5) - 1) * 100;
+                appState.metrics.incomeGrowthYoY = parseFloat(annualizedIncGrowth.toFixed(1));
+              }
+              growthNote = ` | 5-Yr Pop Growth: ${appState.metrics.popGrowth5Yr}%`;
+            }
+          }
+        } catch (e) {}
+
         appState.sources.pop = `https://data.census.gov/all?q=${zip}`;
         appState.sources.income = `https://data.census.gov/all?q=${zip}`;
         appState.sources.housing = `https://data.census.gov/all?q=${zip}`;
         saveState();
         refreshAll();
-        setLocationFeedback('success', `Loaded verified U.S. Census ACS data for ZIP ${zip} — Population (${fmtInt(pop)}), Median Income (${fmtCurrency(inc)}), Poverty (${appState.metrics.povertyRate}%), Vacancy (${appState.metrics.vacancyRate}%), and Renter Share (${appState.metrics.renterShare}%).`);
+        setLocationFeedback('success', `Loaded verified U.S. Census ACS data for ZIP ${zip} — Population (${fmtInt(pop)}), Median Income (${fmtCurrency(inc)}), Poverty (${appState.metrics.povertyRate}%), Vacancy (${appState.metrics.vacancyRate}%), and Renter Share (${appState.metrics.renterShare}%)${growthNote}.`);
         showToast(`Loaded verified Census ACS data for ZIP ${zip}.`);
         return true;
       } catch (err) {
@@ -3585,7 +3973,13 @@
       const origTitle = document.title;
       document.title = getPropertyFilePrefix();
       document.getElementById('printReportTitle').textContent = appState.locationLabel || [appState.city, appState.state].filter(Boolean).join(', ') || 'Executive Underwriting Summary';
-      document.getElementById('printReportMeta').textContent = `Scope: ${appState.scope} • Printed ${new Date().toLocaleDateString()}`;
+      const metaBits = [
+        `Scope: ${appState.scope}`,
+        `Stage: ${appState.dealStage || 'Screening'}`,
+        appState.analystName ? `Analyst: ${appState.analystName}` : '',
+        `Printed ${new Date().toLocaleDateString()}`
+      ].filter(Boolean);
+      document.getElementById('printReportMeta').textContent = metaBits.join(' • ') + (appState.dealNote ? ` — ${appState.dealNote}` : '');
       document.body.classList.add('print-summary-only');
       window.print();
       setTimeout(() => {
